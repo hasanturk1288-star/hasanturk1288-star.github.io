@@ -537,7 +537,7 @@ input[type=range]{width:100%;accent-color:var(--yel);height:40px}
     <div class="col card" style="border-color:var(--co)">
       <div style="font-size:80px">✂️</div>
       <h3 class="r">OBP kırılması (×0,06)</h3>
-      <p>Bir önceki yılın YKS'sinde bir programa <b>yerleşen</b> aday, ertesi yıl tekrar girerse OBP'si <b>0,12 yerine 0,06</b> ile çarpılır.</p>
+      <p>Bir önceki yılın YKS'sinde bir programa <b>yerleşen</b> aday (<b>kayıt olsun veya olmasın</b>), ertesi yıl tekrar girerse OBP'si <b>0,12 yerine 0,06</b> ile çarpılır.</p>
       <p style="margin-top:14px" class="y"><b>Mesaj:</b> “Nasılsa seneye tekrar girerim” diyerek gelişigüzel tercih yapma! Yerleşirsen OBP katkın yarıya iner.</p>
     </div>
     <div class="col card" style="border-color:var(--gr)">
@@ -551,6 +551,24 @@ input[type=range]{width:100%;accent-color:var(--yel);height:40px}
   <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
 </section>
 
+
+<!-- OBP KIRILIR MI TABLOSU -->
+<section class="slide" data-title="OBP kırılır mı? Durum tablosu">
+  <div class="tag co">✂️ OBP Kırılması</div>
+  <h2>Ertesi yıl tekrar girersem <span class="k">OBP'm kırılır mı?</span></h2>
+  <p class="sub">Kural <b>kayda değil, yerleşmeye</b> bakar. Önceki yılın sonucuna göre katsayın:</p>
+  <table class="t anim" style="font-size:32px;border-spacing:0 10px">
+    <tr><th>Önceki yıl ne oldu?</th><th style="width:330px">Katsayı</th><th style="width:300px">Diploma 85 ise</th></tr>
+    <tr><td>Tercih yaptı, <b class="y">yerleşti</b>, kayıt <b>yaptırdı</b></td><td><span class="pill" style="background:var(--co)">×0,06 KIRILIR</span></td><td class="r">+25,5</td></tr>
+    <tr><td>Tercih yaptı, <b class="y">yerleşti</b>, kayıt <b>yaptırmadı</b></td><td><span class="pill" style="background:var(--co)">×0,06 KIRILIR</span></td><td class="r">+25,5</td></tr>
+    <tr><td>Özel yetenek sınavıyla bir programa <b>kayıt oldu</b></td><td><span class="pill" style="background:var(--co)">×0,06 KIRILIR</span></td><td class="r">+25,5</td></tr>
+    <tr><td>Tercih yaptı ama <b class="g">hiçbir yere yerleşemedi</b></td><td><span class="pill" style="background:var(--gr)">×0,12 KIRILMAZ</span></td><td class="g">+51</td></tr>
+    <tr><td><b class="g">Hiç tercih yapmadı</b></td><td><span class="pill" style="background:var(--gr)">×0,12 KIRILMAZ</span></td><td class="g">+51</td></tr>
+    <tr><td>Yerleşti ama <b>liseden mezun olamadığı için</b> kayıt yaptıramadı</td><td><span class="pill" style="background:var(--gr)">×0,12 KIRILMAZ</span></td><td class="g">+51</td></tr>
+  </table>
+  <p class="note"><b>Kaynak:</b> ÖSYM 2026-YKS Kılavuzu, md. 4.2 — “…merkezî olarak yerleştirilen <b>(kayıt olsun veya olmasın)</b> … adaylar … OBP'ye uygulanacak katsayılar yarıya düşürülecektir.”</p>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
 <!-- 18 OKUL BİRİNCİSİ -->
 <section class="slide" data-title="Okul birincisi kontenjanı">
   <div class="tag">🏆 Okul Birinciliği</div>
@@ -740,6 +758,34 @@ input[type=range]{width:100%;accent-color:var(--yel);height:40px}
   <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
 </section>
 
+
+<!-- SSS: TEKRAR SINAV -->
+<section class="slide" data-title="SSS: Tekrar sınava girersem?">
+  <div class="tag co">SSS • Tekrar Sınav &amp; OBP</div>
+  <h2>“Seneye tekrar girersem <span class="k">ne olur?</span>”</h2>
+  <div class="qa anim" style="margin-top:10px;gap:18px 24px">
+    <div class="card"><h3>Yerleştim, kayıt oldum. Seneye tekrar girersem OBP'm değişir mi?</h3><p><b>Evet.</b> Katsayı 0,12'den <b class="r">0,06</b>'ya iner. Diploma 85 ise katkı +51 yerine <b class="r">+25,5</b> olur (≈25 puan kayıp).</p></div>
+    <div class="card"><h3>Kaydımı sildirirsem kırılma kalkar mı?</h3><p><b>Hayır.</b> Kural yerleşmeye bakar; kayıt yaptırmak, yaptırmamak ya da sildirmek sonucu değiştirmez.</p></div>
+    <div class="card"><h3>Bir yıl ara verirsem OBP'm düzelir mi?</h3><p><b>Evet.</b> Sadece <b>bir önceki yılın</b> yerleşmesine bakılır. 2027'de yerleşip 2029'da girersen (2028'de yerleşmediysen) katsayın yine 0,12 olur.</p></div>
+    <div class="card"><h3>Ek tercihte yerleştim, bu da sayılır mı?</h3><p><b>Evet.</b> Ek yerleştirmeyi de ÖSYM merkezî olarak yapar; ek tercihle yerleşmek de ertesi yıl OBP'yi kırar.</p></div>
+    <div class="card"><h3>Diploma notum tekrar girince değişir mi?</h3><p><b>Hayır.</b> Diploma notun ve OBP'n sabit kalır; değişebilen tek şey çarpıldığı <b>katsayıdır</b>.</p></div>
+    <div class="card"><h3>Tercih yaptım ama hiçbir yere yerleşemedim?</h3><p><b>Kırılmaz.</b> Yerleşmeyen adayın katsayısı ertesi yıl da <b class="g">0,12</b> kalır.</p></div>
+  </div>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- SSS: OKUL BİRİNCİLİĞİ -->
+<section class="slide" data-title="SSS: Okul birinciliği">
+  <div class="tag">🏆 SSS • Okul Birinciliği</div>
+  <h2>Okul birincileri <span class="k">en çok bunları</span> soruyor</h2>
+  <div class="qa anim" style="margin-top:10px;gap:22px 24px">
+    <div class="card"><h3>Okul birincisiyim; hakkımı seneye kullanabilir miyim?</h3><p><b>Hayır.</b> Okul birinciliği kontenjanı sadece <b>mezun olduğun yılın</b> YKS'sinde kullanılır.</p></div>
+    <div class="card"><h3>Okul birincisiyim; genel kontenjanla da yarışır mıyım?</h3><p><b>Evet.</b> ÖSYM önce <b>genel kontenjana</b>, sonra okul birincisi kontenjanına bakar. OB kontenjanı dolmazsa genel kontenjana aktarılır.</p></div>
+    <div class="card"><h3>Sadece çok istenen bölümleri yazsam olur mu?</h3><p><b>Riskli.</b> OB kontenjanları çok sınırlıdır; ÖSYM kılavuzu, hepsi çok istenen programlardan oluşan bir listeyle <b>hiçbir yere yerleşemeyebileceğini</b> açıkça uyarır.</p></div>
+    <div class="card"><h3>Okul birinciliğim sistemde görünmüyorsa?</h3><p>Bilgi Temmuz'da e-Okul'dan alınır. ais.osym.gov.tr'de kontrol et; hata varsa <b>süre bitmeden okulun</b> e-Okul'da düzeltmeli.</p></div>
+  </div>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
 <!-- 28 KAYNAKLAR -->
 <section class="slide" data-title="Güvenilir kaynaklar">
   <div class="tag cy">Resmî Kaynaklar</div>
