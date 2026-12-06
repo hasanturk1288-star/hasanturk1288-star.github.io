@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YKS 2027 — Aklında Soru İşareti Kalmasın</title>
+<style>
+@font-face{font-family:"Inter Y";src:url("../fonts/inter-latin.woff2") format("woff2");font-weight:100 900;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Inter Y";src:url("../fonts/inter-latin-ext.woff2") format("woff2");font-weight:100 900;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F}
+@font-face{font-family:"Brico Y";src:url("../fonts/bricolage-latin.woff2") format("woff2");font-weight:200 800;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Brico Y";src:url("../fonts/bricolage-latin-ext.woff2") format("woff2");font-weight:200 800;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F}
+
+:root{
+  --bg:#0A1430; --bg2:#12204A; --card:#18295C; --line:#2C3F7A;
+  --ink:#FFFFFF; --soft:#D5DEF5;
+  --yel:#FFD23F; --cy:#4CD3F5; --gr:#3EE59A; --co:#FF7A6B; --vi:#B79CFF; --or:#FFA53D;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#050A1A;overflow:hidden}
+body{font-family:"Inter Y",system-ui,"Segoe UI",Arial,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+#stage{position:fixed;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center}
+.slide{position:absolute;inset:0;width:1920px;height:1080px;padding:66px 120px 100px;
+  background:radial-gradient(1200px 700px at 100% 0%,#1B2E6B 0%,transparent 60%),radial-gradient(900px 600px at 0% 100%,#132A55 0%,transparent 60%),var(--bg);
+  opacity:0;visibility:hidden;transition:opacity .45s ease, transform .45s ease;transform:translateX(40px);overflow:hidden;display:flex;flex-direction:column}
+.slide.on{opacity:1;visibility:visible;transform:none}
+.slide.prev{transform:translateX(-40px)}
+h1,h2,h3,.big{font-family:"Brico Y","Inter Y",sans-serif;letter-spacing:-.01em}
+h2{font-size:74px;font-weight:800;line-height:1.05;margin-bottom:14px}
+h2 .k{color:var(--yel)}
+.sub{font-size:34px;color:var(--soft);margin-bottom:30px;font-weight:500}
+.tag{display:inline-flex;align-items:center;gap:12px;font-size:26px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--bg);background:var(--yel);padding:8px 20px;border-radius:999px;margin-bottom:26px;align-self:flex-start}
+.tag.cy{background:var(--cy)}.tag.gr{background:var(--gr)}.tag.co{background:var(--co)}.tag.vi{background:var(--vi)}
+p,li{font-size:36px;line-height:1.4}
+b,strong{font-weight:800}
+.y{color:var(--yel)}.c{color:var(--cy)}.g{color:var(--gr)}.r{color:var(--co)}.v{color:var(--vi)}.o{color:var(--or)}
+.row{display:flex;gap:40px}
+.col{flex:1;min-width:0}
+.card{background:var(--card);border:3px solid var(--line);border-radius:32px;padding:36px 40px}
+.card h3{font-size:44px;font-weight:800;margin-bottom:14px}
+.card p,.card li{font-size:32px}
+ul.clean{list-style:none}
+ul.clean li{position:relative;padding-left:56px;margin:14px 0}
+ul.clean li::before{content:"";position:absolute;left:0;top:12px;width:30px;height:30px;border-radius:9px;background:var(--yel)}
+ul.clean.ok li::before{background:var(--gr);content:"✓";color:var(--bg);font-weight:900;font-size:24px;text-align:center;line-height:30px}
+ul.clean.no li::before{background:var(--co);content:"✕";color:var(--bg);font-weight:900;font-size:22px;text-align:center;line-height:30px}
+.foot{position:absolute;left:120px;right:120px;bottom:30px;display:flex;justify-content:space-between;font-size:22px;color:#8EA0D4;font-weight:600}
+.note{font-size:26px;color:#AFC0EA;margin-top:auto;padding-top:20px}
+.note b{color:var(--yel)}
+.pill{display:inline-block;padding:6px 18px;border-radius:999px;font-weight:800;font-size:28px;color:var(--bg)}
+.num{font-family:"Brico Y",sans-serif;font-weight:800}
+.anim>*{opacity:0;transform:translateY(24px);transition:opacity .5s ease, transform .5s ease}
+.on .anim>*{opacity:1;transform:none}
+.on .anim>*:nth-child(2){transition-delay:.08s}.on .anim>*:nth-child(3){transition-delay:.16s}.on .anim>*:nth-child(4){transition-delay:.24s}.on .anim>*:nth-child(5){transition-delay:.32s}.on .anim>*:nth-child(6){transition-delay:.4s}.on .anim>*:nth-child(7){transition-delay:.48s}.on .anim>*:nth-child(8){transition-delay:.56s}
+
+/* bars */
+.bars{display:flex;flex-direction:column;gap:18px}
+.bar{display:grid;grid-template-columns:330px 1fr 120px;align-items:center;gap:22px;font-size:34px;font-weight:700}
+.bar .tr{height:58px;background:#0F1C44;border-radius:16px;overflow:hidden;border:2px solid var(--line)}
+.bar .fl{height:100%;width:0;border-radius:14px;transition:width 1s cubic-bezier(.2,.8,.2,1) .2s}
+.on .bar .fl{width:var(--w)}
+.bar .n{font-family:"Brico Y";font-size:46px;font-weight:800;text-align:right}
+.chips{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
+.chip{font-size:26px;font-weight:700;padding:8px 18px;border-radius:14px;background:#0F1C44;border:2px solid var(--line)}
+.chip b{color:var(--yel)}
+
+/* nav ui */
+#ui{position:fixed;inset:auto 0 0 0;height:8px;background:#0b1432;z-index:5}
+#prog{height:100%;width:0;background:linear-gradient(90deg,var(--yel),var(--or));transition:width .4s}
+#ctr{position:fixed;right:18px;top:14px;z-index:6;display:flex;gap:8px;opacity:.25;transition:opacity .3s}
+#ctr:hover{opacity:1}
+#ctr button{background:#18295C;color:#fff;border:2px solid #2C3F7A;border-radius:12px;font-size:18px;font-weight:700;padding:8px 14px;cursor:pointer;font-family:inherit}
+#grid{position:fixed;inset:0;background:rgba(5,10,26,.96);z-index:20;display:none;overflow:auto;padding:30px}
+#grid.show{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+#grid button{background:#18295C;border:2px solid #2C3F7A;color:#fff;border-radius:14px;padding:16px;text-align:left;font:600 17px/1.3 "Inter Y",sans-serif;cursor:pointer}
+#grid button span{display:block;color:var(--yel);font-weight:800;font-size:22px}
+#grid button.cur{border-color:var(--yel)}
+
+/* cover */
+.cover{justify-content:center}
+.cover h1{font-size:190px;font-weight:800;line-height:.92}
+.cover h1 .yr{color:var(--yel)}
+.cover .lead{font-size:48px;font-weight:600;color:var(--soft);margin:26px 0 50px}
+.cd{display:flex;gap:22px}
+.cd div{background:var(--card);border:3px solid var(--line);border-radius:26px;padding:20px 30px;min-width:190px;text-align:center}
+.cd .num{font-size:96px;line-height:1;color:var(--yel)}
+.cd small{display:block;font-size:26px;font-weight:700;color:var(--soft);margin-top:6px;letter-spacing:.06em;text-transform:uppercase}
+
+/* timeline */
+.tl{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:26px}
+.tl .st{position:relative;background:var(--card);border:3px solid var(--line);border-radius:26px;padding:20px 24px}
+.tl .st .d{font-family:"Brico Y";font-weight:800;font-size:40px;line-height:1.05;margin-bottom:8px}
+.tl .st .t{font-size:29px;line-height:1.3;color:var(--soft)}
+.tl .st .t b{color:#fff}
+.tl .st .ic{font-size:38px;margin-bottom:2px}
+.tl .st.hot{border-color:var(--yel);background:#2A3A1F00;box-shadow:0 0 0 6px rgba(255,210,63,.15) inset}
+
+/* table */
+table.t{width:100%;border-collapse:separate;border-spacing:0 12px;font-size:34px}
+table.t th{font-size:26px;text-transform:uppercase;letter-spacing:.08em;color:#AFC0EA;text-align:left;padding:0 24px}
+table.t td{background:var(--card);padding:18px 24px;font-weight:700}
+table.t td:first-child{border-radius:18px 0 0 18px}
+table.t td:last-child{border-radius:0 18px 18px 0}
+
+/* formula */
+.fx{display:flex;align-items:center;gap:26px;flex-wrap:wrap}
+.fx .bx{background:var(--card);border:3px solid var(--line);border-radius:26px;padding:24px 34px;text-align:center;font-size:32px;font-weight:700}
+.fx .bx .num{display:block;font-size:64px;line-height:1.05}
+.fx .op{font-family:"Brico Y";font-size:80px;font-weight:800;color:var(--yel)}
+
+/* calculators */
+.calc input{font:800 46px "Brico Y",sans-serif;width:180px;padding:12px 18px;border-radius:18px;border:3px solid var(--line);background:#0F1C44;color:#fff;text-align:center}
+.calc input:focus{outline:none;border-color:var(--yel)}
+.calc label{font-size:32px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:20px;margin:16px 0}
+.res{font-family:"Brico Y";font-size:120px;font-weight:800;color:var(--yel);line-height:1}
+input[type=range]{width:100%;accent-color:var(--yel);height:40px}
+
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.qa .card{padding:26px 32px}
+.qa h3{font-size:33px;color:var(--yel);margin-bottom:8px}
+.qa p{font-size:28px;line-height:1.35}
+
+.myth{display:grid;grid-template-columns:1fr 1fr;gap:18px 30px;align-items:stretch}
+.myth .m,.myth .f{border-radius:24px;padding:22px 28px;font-size:30px;font-weight:600;line-height:1.3}
+.myth .m{background:#3A1730;border:3px solid var(--co)}
+.myth .f{background:#123A35;border:3px solid var(--gr)}
+.myth .m::before{content:"EFSANE  ";color:var(--co);font-weight:900;font-size:22px;letter-spacing:.1em;display:block}
+.myth .f::before{content:"GERÇEK  ";color:var(--gr);font-weight:900;font-size:22px;letter-spacing:.1em;display:block}
+
+.big-ico{width:120px;height:120px;flex:none}
+
+@media print{
+  html,body{overflow:visible;background:var(--bg)}
+  #stage{position:static;transform:none!important;width:1920px;height:auto}
+  .slide{position:relative;opacity:1;visibility:visible;transform:none;page-break-after:always;break-after:page}
+  .anim>*{opacity:1;transform:none}
+  .bar .fl{width:var(--w)}
+  #ui,#ctr,#grid{display:none!important}
+  @page{size:1920px 1080px;margin:0}
+}
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- 1 KAPAK -->
+<section class="slide cover" data-title="Kapak">
+  <div class="anim" style="position:relative;z-index:2">
+    <div class="tag">12. Sınıflar İçin Eksiksiz Rehber</div>
+    <h1>YKS <span class="yr">2027</span></h1>
+    <p class="lead" style="max-width:1000px">Puan türleri • Soru dağılımı • OBP • Okul birinciliği • Tercih • Sınav günü<br><span class="y">Aklında tek bir soru işareti kalmasın.</span></p>
+    <div class="cd" id="cd">
+      <div><span class="num" id="cdD">–</span><small>Gün</small></div>
+      <div><span class="num" id="cdH">–</span><small>Saat</small></div>
+      <div><span class="num" id="cdM">–</span><small>Dakika</small></div>
+      <div style="min-width:420px;text-align:left;border-color:var(--yel)"><span style="font-size:30px;font-weight:800;display:block">TYT: 19 Haziran 2027</span><span style="font-size:30px;font-weight:800;display:block;color:var(--cy)">AYT + YDT: 20 Haziran 2027</span><small style="text-transform:none;letter-spacing:0">TYT'ye kalan süre</small></div>
+    </div>
+  </div>
+  <svg style="position:absolute;right:40px;top:150px;width:680px;height:760px;opacity:.95" viewBox="0 0 760 840" aria-hidden="true">
+    <defs><linearGradient id="gcap" x1="0" x2="1"><stop offset="0" stop-color="#FFD23F"/><stop offset="1" stop-color="#FFA53D"/></linearGradient></defs>
+    <circle cx="420" cy="420" r="330" fill="#1B2E6B"/>
+    <circle cx="420" cy="420" r="250" fill="none" stroke="#2C3F7A" stroke-width="4" stroke-dasharray="10 14"/>
+    <!-- kep -->
+    <polygon points="420,210 690,330 420,450 150,330" fill="url(#gcap)"/>
+    <path d="M260 380 v120 c0 50 320 50 320 0 v-120 l-160 70z" fill="#FFB938"/>
+    <line x1="660" y1="345" x2="660" y2="520" stroke="#FFD23F" stroke-width="10"/>
+    <circle cx="660" cy="530" r="20" fill="#FFD23F"/>
+    <!-- kalem -->
+    <g transform="translate(130 560) rotate(-35)"><rect width="300" height="46" rx="8" fill="#4CD3F5"/><polygon points="300,0 350,23 300,46" fill="#F6E3C0"/><polygon points="335,16 350,23 335,30" fill="#0A1430"/><rect width="40" height="46" rx="8" fill="#FF7A6B"/></g>
+    <!-- optik -->
+    <g transform="translate(470 560)"><rect width="190" height="230" rx="18" fill="#fff"/>
+      <g fill="#0A1430"><circle cx="40" cy="45" r="12"/><circle cx="80" cy="45" r="12" fill="none" stroke="#0A1430" stroke-width="4"/><circle cx="120" cy="45" r="12" fill="none" stroke="#0A1430" stroke-width="4"/><circle cx="160" cy="45" r="12" fill="none" stroke="#0A1430" stroke-width="4"/>
+      <circle cx="40" cy="95" r="12" fill="none" stroke="#0A1430" stroke-width="4"/><circle cx="80" cy="95" r="12" fill="none" stroke="#0A1430" stroke-width="4"/><circle cx="120" cy="95" r="12"/><circle cx="160" cy="95" r="12" fill="none" stroke="#0A1430" stroke-width="4"/>
+      <circle cx="40" cy="145" r="12" fill="none" stroke="#0A1430" stroke-width="4"/><circle cx="80" cy="145" r="12"/><circle cx="120" cy="145" r="12" fill="none" stroke="#0A1430" stroke-width="4"/><circle cx="160" cy="145" r="12" fill="none" stroke="#0A1430" stroke-width="4"/>
+      <circle cx="40" cy="195" r="12" fill="none" stroke="#0A1430" stroke-width="4"/><circle cx="80" cy="195" r="12" fill="none" stroke="#0A1430" stroke-width="4"/><circle cx="120" cy="195" r="12" fill="none" stroke="#0A1430" stroke-width="4"/><circle cx="160" cy="195" r="12"/></g></g>
+    <text x="110" y="200" font-family="Brico Y" font-size="120" font-weight="800" fill="#4CD3F5">?</text>
+    <text x="650" y="180" font-family="Brico Y" font-size="90" font-weight="800" fill="#3EE59A">!</text>
+  </svg>
+  <div class="foot"><span>Sınava hazırlık rehberlik sunumu</span><span>→ ile ilerle • O: tüm slaytlar • F: tam ekran</span></div>
+</section>
+
+<!-- 2 GÜNDEM -->
+<section class="slide" data-title="Bugün neler var?">
+  <div class="tag cy">Yol Haritası</div>
+  <h2>Bugün <span class="k">neleri</span> öğreneceğiz?</h2>
+  <p class="sub">Bu sunumun sonunda şu 10 sorunun cevabını kesin olarak bileceksin:</p>
+  <div class="row anim" style="gap:30px">
+    <div class="col card"><ul class="clean">
+      <li><b>1.</b> YKS ne zaman, kaç oturum?</li>
+      <li><b>2.</b> Hangi dersten kaç soru var?</li>
+      <li><b>3.</b> Puan türleri nasıl hesaplanır?</li>
+      <li><b>4.</b> Net nedir, yanlış doğruyu götürür mü?</li>
+      <li><b>5.</b> Baraj var mı? Sıralama şartı ne?</li>
+    </ul></div>
+    <div class="col card"><ul class="clean">
+      <li><b>6.</b> OBP nedir, puanıma ne kadar etki eder?</li>
+      <li><b>7.</b> Okul birinciliği kontenjanı nasıl işler?</li>
+      <li><b>8.</b> Tercih nasıl yapılır, kaç tercih hakkım var?</li>
+      <li><b>9.</b> Sınav günü yanıma ne alırım?</li>
+      <li><b>10.</b> Kalan sürede nasıl çalışmalıyım?</li>
+    </ul></div>
+  </div>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 3 YKS NEDİR -->
+<section class="slide" data-title="YKS nedir?">
+  <div class="tag">Temel Bilgi</div>
+  <h2>YKS = <span class="k">3 oturum</span>, 2 gün</h2>
+  <p class="sub">Yükseköğretim Kurumları Sınavı'nı ÖSYM yapar. Hangi oturuma gireceğin hedefine bağlıdır.</p>
+  <div class="row anim" style="gap:34px">
+    <div class="col card" style="border-color:var(--yel)">
+      <div class="pill" style="background:var(--yel)">1. OTURUM • ZORUNLU</div>
+      <h3 style="margin-top:18px;font-size:64px">TYT</h3>
+      <p><b>Temel Yeterlilik Testi</b></p>
+      <p style="color:var(--soft)">Herkes girer. Ön lisans (2 yıllık) için tek başına yeter; lisans puanlarının da %40'ını oluşturur.</p>
+    </div>
+    <div class="col card" style="border-color:var(--cy)">
+      <div class="pill" style="background:var(--cy)">2. OTURUM • SEÇMELİ</div>
+      <h3 style="margin-top:18px;font-size:64px">AYT</h3>
+      <p><b>Alan Yeterlilik Testleri</b></p>
+      <p style="color:var(--soft)">4 yıllık lisans programları için. SAY, EA, SÖZ puanları buradan çıkar.</p>
+    </div>
+    <div class="col card" style="border-color:var(--vi)">
+      <div class="pill" style="background:var(--vi)">3. OTURUM • SEÇMELİ</div>
+      <h3 style="margin-top:18px;font-size:64px">YDT</h3>
+      <p><b>Yabancı Dil Testi</b></p>
+      <p style="color:var(--soft)">Dil bölümleri için (DİL puanı). İngilizce, Almanca, Arapça, Fransızca, Rusça.</p>
+    </div>
+  </div>
+  <p class="note"><b>Önemli:</b> TYT'ye girmeyen adayın AYT/YDT'si değerlendirilmez. Önce TYT, sonra hedefe göre AYT/YDT.</p>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 4 TAKVİM -->
+<section class="slide" data-title="2027 takvimi">
+  <div class="tag co">Takvime Not Al</div>
+  <h2>2027 YKS <span class="k">takvimi</span></h2>
+  <p class="sub">ÖSYM 2027 sınav takvimine göre (28 Ekim 2026'da yayımlandı)</p>
+  <div class="tl anim">
+    <div class="st"><div class="ic">📝</div><div class="d c">4 Şubat –<br>2 Mart 2027</div><div class="t"><b>Başvuru</b> — ÖSYM AİS veya okul/başvuru merkezi. Kaçırma!</div></div>
+    <div class="st"><div class="ic">🎫</div><div class="d">Haziran başı</div><div class="t"><b>Sınava giriş belgesi</b> ais.osym.gov.tr'de yayımlanır. Bina ve salonunu önceden gör.</div></div>
+    <div class="st hot"><div class="ic">✏️</div><div class="d y">19 Haziran 2027<br>Cumartesi</div><div class="t"><b>TYT</b> oturumu</div></div>
+    <div class="st hot"><div class="ic">✏️</div><div class="d y">20 Haziran 2027<br>Pazar</div><div class="t"><b>AYT</b> (sabah) ve <b>YDT</b> (öğleden sonra)</div></div>
+    <div class="st"><div class="ic">📊</div><div class="d g">21 Temmuz 2027</div><div class="t"><b>Sonuçlar</b> açıklanır: puanlar + başarı sıraları</div></div>
+    <div class="st"><div class="ic">🎯</div><div class="d">Temmuz sonu –<br>Ağustos başı</div><div class="t"><b>Tercih dönemi</b> (24 tercih). Tarihler kılavuzla açıklanır.</div></div>
+    <div class="st"><div class="ic">🏛️</div><div class="d">Ağustos</div><div class="t"><b>Yerleştirme sonuçları</b> ve ardından üniversiteye <b>kayıt</b></div></div>
+    <div class="st"><div class="ic">🔁</div><div class="d">Eylül</div><div class="t"><b>Ek tercih</b> — boş kalan kontenjanlar için ikinci şans</div></div>
+  </div>
+  <p class="note"><b>Kesin tarihler</b> için her zaman <b>osym.gov.tr</b> → sınav takvimi ve 2027-YKS kılavuzunu kontrol edin.</p>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 5 OTURUMLAR -->
+<section class="slide" data-title="Süreler ve soru sayıları">
+  <div class="tag">Bir Bakışta</div>
+  <h2>Oturumlar: <span class="k">süre ve soru</span></h2>
+  <p class="sub">Soru başına düşen süreyi bilmek, deneme çözerken temponu ayarlamanı sağlar.</p>
+  <div class="row anim" style="gap:30px">
+    <div class="col card" style="text-align:center;border-color:var(--yel)">
+      <h3 style="font-size:60px">TYT</h3>
+      <div class="num" style="font-size:150px;color:var(--yel);line-height:1">120</div><p style="font-weight:700">soru</p>
+      <div class="num" style="font-size:80px;margin-top:20px">165 dk</div>
+      <p style="color:var(--soft)">≈ 1 dk 22 sn / soru</p>
+      <p class="c" style="font-weight:800;margin-top:10px">Cumartesi • 10.15</p>
+    </div>
+    <div class="col card" style="text-align:center;border-color:var(--cy)">
+      <h3 style="font-size:60px">AYT</h3>
+      <div class="num" style="font-size:150px;color:var(--cy);line-height:1">160</div><p style="font-weight:700">soru (4 test)</p>
+      <div class="num" style="font-size:80px;margin-top:20px">180 dk</div>
+      <p style="color:var(--soft)">Sadece kendi alanının 80 sorusunu çözersin</p>
+      <p class="c" style="font-weight:800;margin-top:10px">Pazar • 10.15</p>
+    </div>
+    <div class="col card" style="text-align:center;border-color:var(--vi)">
+      <h3 style="font-size:60px">YDT</h3>
+      <div class="num" style="font-size:150px;color:var(--vi);line-height:1">80</div><p style="font-weight:700">soru</p>
+      <div class="num" style="font-size:80px;margin-top:20px">120 dk</div>
+      <p style="color:var(--soft)">1,5 dk / soru</p>
+      <p class="c" style="font-weight:800;margin-top:10px">Pazar • 15.45</p>
+    </div>
+  </div>
+  <p class="note">Saatler önceki yılların uygulamasıdır; <b>kesin saat sınava giriş belgende yazar.</b></p>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 6 TYT DAĞILIM -->
+<section class="slide" data-title="TYT soru dağılımı">
+  <div class="tag">TYT • 120 Soru • 165 dk</div>
+  <h2>TYT'de hangi dersten <span class="k">kaç soru?</span></h2>
+  <div class="row" style="gap:60px;margin-top:20px;align-items:center">
+    <div class="col bars" style="flex:1.35">
+      <div class="bar"><span>Türkçe</span><div class="tr"><div class="fl" style="--w:100%;background:var(--yel)"></div></div><span class="n y">40</span></div>
+      <div class="bar"><span>Temel Matematik</span><div class="tr"><div class="fl" style="--w:100%;background:var(--cy)"></div></div><span class="n c">40</span></div>
+      <div class="bar"><span>Sosyal Bilimler</span><div class="tr"><div class="fl" style="--w:50%;background:var(--co)"></div></div><span class="n r">20</span></div>
+      <div class="bar"><span>Fen Bilimleri</span><div class="tr"><div class="fl" style="--w:50%;background:var(--gr)"></div></div><span class="n g">20</span></div>
+      <div class="card" style="margin-top:14px;padding:24px 30px">
+        <p style="font-size:30px"><b class="r">Sosyal 20:</b> Tarih 5 • Coğrafya 5 • Felsefe 5 • Din Kültürü 5 <span style="color:var(--soft)">(din dersinden muaf olanlar yerine felsefe grubundan 5 ek soru)</span></p>
+        <p style="font-size:30px;margin-top:10px"><b class="g">Fen 20:</b> Fizik 7 • Kimya 7 • Biyoloji 6</p>
+        <p style="font-size:30px;margin-top:10px"><b class="c">Matematik 40:</b> geometri soruları da bu testin içindedir</p>
+      </div>
+    </div>
+    <div class="col" style="flex:.8;text-align:center">
+      <svg viewBox="0 0 400 400" width="560" height="560">
+        <g transform="translate(200 200) rotate(-90)" fill="none" stroke-width="70">
+          <circle r="150" stroke="#FFD23F" stroke-dasharray="314.16 942.48"/>
+          <circle r="150" stroke="#4CD3F5" stroke-dasharray="314.16 942.48" stroke-dashoffset="-314.16"/>
+          <circle r="150" stroke="#FF7A6B" stroke-dasharray="157.08 942.48" stroke-dashoffset="-628.32"/>
+          <circle r="150" stroke="#3EE59A" stroke-dasharray="157.08 942.48" stroke-dashoffset="-785.4"/>
+        </g>
+        <text x="200" y="195" text-anchor="middle" font-family="Brico Y" font-size="92" font-weight="800" fill="#fff">120</text>
+        <text x="200" y="245" text-anchor="middle" font-family="Inter Y" font-size="30" font-weight="700" fill="#D5DEF5">soru</text>
+      </svg>
+      <p style="font-weight:800;font-size:34px">Türkçe + Matematik = <span class="y">sınavın 2/3'ü</span></p>
+    </div>
+  </div>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 7 AYT DAĞILIM -->
+<section class="slide" data-title="AYT soru dağılımı">
+  <div class="tag cy">AYT • 160 Soru • 180 dk</div>
+  <h2>AYT: <span class="k">4 test</span>, her biri 40 soru</h2>
+  <p class="sub">Kitapçıkta dört test de vardır; sen yalnızca puan türünün istediği testleri çözersin.</p>
+  <div class="row anim" style="gap:26px">
+    <div class="col card" style="border-top:12px solid var(--cy)">
+      <h3 class="c">Matematik</h3><div class="num" style="font-size:90px;line-height:1">40</div>
+      <div class="chips"><span class="chip">Matematik <b>30</b></span><span class="chip">Geometri <b>10</b></span></div>
+      <p style="margin-top:16px;color:var(--soft)">SAY ve EA</p>
+    </div>
+    <div class="col card" style="border-top:12px solid var(--gr)">
+      <h3 class="g">Fen Bilimleri</h3><div class="num" style="font-size:90px;line-height:1">40</div>
+      <div class="chips"><span class="chip">Fizik <b>14</b></span><span class="chip">Kimya <b>13</b></span><span class="chip">Biyoloji <b>13</b></span></div>
+      <p style="margin-top:16px;color:var(--soft)">SAY</p>
+    </div>
+    <div class="col card" style="border-top:12px solid var(--yel)">
+      <h3 class="y" style="font-size:36px">Türk Dili ve Edebiyatı – Sosyal Bilimler-1</h3><div class="num" style="font-size:90px;line-height:1">40</div>
+      <div class="chips"><span class="chip">Edebiyat <b>24</b></span><span class="chip">Tarih-1 <b>10</b></span><span class="chip">Coğrafya-1 <b>6</b></span></div>
+      <p style="margin-top:16px;color:var(--soft)">EA ve SÖZ</p>
+    </div>
+    <div class="col card" style="border-top:12px solid var(--co)">
+      <h3 class="r">Sosyal Bilimler-2</h3><div class="num" style="font-size:90px;line-height:1">40</div>
+      <div class="chips"><span class="chip">Tarih-2 <b>11</b></span><span class="chip">Coğrafya-2 <b>11</b></span><span class="chip">Felsefe Grubu <b>12</b></span><span class="chip">Din Kültürü <b>6</b></span></div>
+      <p style="margin-top:16px;color:var(--soft)">SÖZ</p>
+    </div>
+  </div>
+  <p class="note"><b>Felsefe grubu:</b> felsefe, mantık, psikoloji, sosyoloji. Din dersinden muaf olanlar Din Kültürü yerine 6 ek felsefe grubu sorusu çözer.</p>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 8 HANGİ TESTLERİ ÇÖZERİM -->
+<section class="slide" data-title="Hangi testleri çözmeliyim?">
+  <div class="tag gr">Alanına Göre</div>
+  <h2>Ben <span class="k">hangi testleri</span> çözeceğim?</h2>
+  <p class="sub">Her öğrenci TYT'nin tamamını çözer. Pazar günü ise alanına göre seçersin:</p>
+  <table class="t anim">
+    <tr><th>Puan türü</th><th>TYT</th><th>AYT Mat</th><th>AYT Fen</th><th>Edeb.-Sos 1</th><th>Sos 2</th><th>YDT</th></tr>
+    <tr><td><span class="pill" style="background:var(--cy)">SAY</span> Sayısal</td><td class="g">✔</td><td class="g">✔</td><td class="g">✔</td><td style="color:#5C6FA8">—</td><td style="color:#5C6FA8">—</td><td style="color:#5C6FA8">—</td></tr>
+    <tr><td><span class="pill" style="background:var(--yel)">EA</span> Eşit Ağırlık</td><td class="g">✔</td><td class="g">✔</td><td style="color:#5C6FA8">—</td><td class="g">✔</td><td style="color:#5C6FA8">—</td><td style="color:#5C6FA8">—</td></tr>
+    <tr><td><span class="pill" style="background:var(--co)">SÖZ</span> Sözel</td><td class="g">✔</td><td style="color:#5C6FA8">—</td><td style="color:#5C6FA8">—</td><td class="g">✔</td><td class="g">✔</td><td style="color:#5C6FA8">—</td></tr>
+    <tr><td><span class="pill" style="background:var(--vi)">DİL</span> Yabancı Dil</td><td class="g">✔</td><td style="color:#5C6FA8">—</td><td style="color:#5C6FA8">—</td><td style="color:#5C6FA8">—</td><td style="color:#5C6FA8">—</td><td class="g">✔</td></tr>
+    <tr><td><span class="pill" style="background:#fff">TYT</span> Ön lisans</td><td class="g">✔</td><td colspan="5" style="color:var(--soft);font-weight:600">Yalnız TYT yeterli (2 yıllık programlar)</td></tr>
+  </table>
+  <p class="note"><b>İpucu:</b> AYT'de 180 dakikanın tamamı seçtiğin iki teste aittir → kendi alanında 80 soruya 180 dk!</p>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 9 PUAN TÜRLERİ -->
+<section class="slide" data-title="Puan türleri ve ağırlıkları">
+  <div class="tag">Puan Türleri</div>
+  <h2>5 puan türü, <span class="k">tek formül mantığı</span></h2>
+  <p class="sub">Lisans puanlarında TYT her zaman <b class="y">%40</b>, alan testleri <b class="c">%60</b> ağırlıktadır.</p>
+  <div class="bars anim" style="gap:20px">
+    <div class="bar" style="grid-template-columns:250px 1fr"><span><span class="pill" style="background:#fff">TYT</span></span><div class="tr" style="height:72px;display:flex"><div style="width:100%;background:var(--yel);display:flex;align-items:center;padding-left:24px;color:var(--bg);font-size:28px;font-weight:800">TYT %100</div></div></div>
+    <div class="bar" style="grid-template-columns:250px 1fr"><span><span class="pill" style="background:var(--cy)">SAY</span></span><div class="tr" style="height:72px;display:flex"><div style="width:40%;background:var(--yel);display:flex;align-items:center;padding-left:24px;color:var(--bg);font-size:28px;font-weight:800">TYT %40</div><div style="width:60%;background:var(--cy);display:flex;align-items:center;padding-left:24px;color:var(--bg);font-size:28px;font-weight:800">AYT Matematik + Fen %60</div></div></div>
+    <div class="bar" style="grid-template-columns:250px 1fr"><span><span class="pill" style="background:var(--yel)">EA</span></span><div class="tr" style="height:72px;display:flex"><div style="width:40%;background:var(--yel);display:flex;align-items:center;padding-left:24px;color:var(--bg);font-size:28px;font-weight:800">TYT %40</div><div style="width:60%;background:#FFE58A;display:flex;align-items:center;padding-left:24px;color:var(--bg);font-size:28px;font-weight:800">AYT Matematik + Edebiyat-Sos 1 %60</div></div></div>
+    <div class="bar" style="grid-template-columns:250px 1fr"><span><span class="pill" style="background:var(--co)">SÖZ</span></span><div class="tr" style="height:72px;display:flex"><div style="width:40%;background:var(--yel);display:flex;align-items:center;padding-left:24px;color:var(--bg);font-size:28px;font-weight:800">TYT %40</div><div style="width:60%;background:var(--co);display:flex;align-items:center;padding-left:24px;color:var(--bg);font-size:28px;font-weight:800">Edebiyat-Sos 1 + Sos 2 %60</div></div></div>
+    <div class="bar" style="grid-template-columns:250px 1fr"><span><span class="pill" style="background:var(--vi)">DİL</span></span><div class="tr" style="height:72px;display:flex"><div style="width:40%;background:var(--yel);display:flex;align-items:center;padding-left:24px;color:var(--bg);font-size:28px;font-weight:800">TYT %40</div><div style="width:60%;background:var(--vi);display:flex;align-items:center;padding-left:24px;color:var(--bg);font-size:28px;font-weight:800">YDT %60</div></div></div>
+  </div>
+  <p class="note"><b>Sonuç:</b> Hangi alanda olursan ol, TYT'yi ihmal edemezsin — puanının neredeyse yarısı oradan gelir.</p>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 10 PUAN TÜRÜ → BÖLÜMLER -->
+<section class="slide" data-title="Puan türüne göre bölümler">
+  <div class="tag vi">Hangi Bölüm, Hangi Puan?</div>
+  <h2>Hayalindeki bölüm <span class="k">hangi puanla</span> alır?</h2>
+  <div class="row anim" style="gap:24px;margin-top:24px;flex-wrap:wrap">
+    <div class="col card" style="border-top:12px solid var(--cy);min-width:30%"><h3 class="c">SAY</h3><p>Tıp, diş hekimliği, eczacılık, mühendislikler, mimarlık, bilgisayar, veterinerlik, hemşirelik, fizyoterapi, matematik-fen bilimleri</p></div>
+    <div class="col card" style="border-top:12px solid var(--yel);min-width:30%"><h3 class="y">EA</h3><p>Hukuk, psikoloji, işletme, iktisat, uluslararası ilişkiler, siyaset bilimi, PDR, sınıf öğretmenliği, yönetim bilişim</p></div>
+    <div class="col card" style="border-top:12px solid var(--co);min-width:30%"><h3 class="r">SÖZ</h3><p>Tarih, Türk dili ve edebiyatı, coğrafya, gazetecilik, ilahiyat, sosyoloji, felsefe, Türkçe ve sosyal bilgiler öğretmenliği</p></div>
+  </div>
+  <div class="row anim" style="gap:24px;margin-top:24px">
+    <div class="col card" style="border-top:12px solid var(--vi)"><h3 class="v">DİL</h3><p>İngiliz dili ve edebiyatı, mütercim-tercümanlık, İngilizce öğretmenliği, diğer dil-edebiyat bölümleri</p></div>
+    <div class="col card" style="border-top:12px solid #fff"><h3>TYT</h3><p>Ön lisans: bilgisayar programcılığı, tıbbi laboratuvar, anestezi, adalet, çocuk gelişimi, ilk ve acil yardım…</p></div>
+  </div>
+  <p class="note"><b>Araç:</b> yokatlas.yok.gov.tr → her bölümün geçen yılki taban puanı ve başarı sırası burada.</p>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 11 NET -->
+<section class="slide" data-title="Net hesaplama">
+  <div class="tag co">Net Hesabı</div>
+  <h2><span class="k">4 yanlış</span>, 1 doğruyu götürür</h2>
+  <div class="row" style="gap:50px;margin-top:20px;align-items:stretch">
+    <div class="col">
+      <div class="fx anim" style="margin-bottom:30px">
+        <div class="bx">Doğru<span class="num g">D</span></div><div class="op">−</div>
+        <div class="bx">Yanlış ÷ 4<span class="num r">Y/4</span></div><div class="op">=</div>
+        <div class="bx" style="border-color:var(--yel)">Net<span class="num y">N</span></div>
+      </div>
+      <div class="card">
+        <p><b>Örnek:</b> 30 doğru, 8 yanlış, 2 boş</p>
+        <p class="num" style="font-size:52px;margin-top:6px">30 − 8÷4 = <span class="y">28 net</span></p>
+        <p style="margin-top:16px;color:var(--soft)"><b class="c">Boş</b> bırakılan soru puan götürmez. Emin olmadığın soruda 2 şıkka indirebildiysen işaretlemek genelde kârlıdır.</p>
+      </div>
+    </div>
+    <div class="col card calc" style="border-color:var(--yel)">
+      <h3>🧮 Canlı hesaplayıcı</h3>
+      <label>Soru sayısı <input id="nQ" type="number" value="40" min="1" max="160"></label>
+      <label>Doğru <input id="nD" type="number" value="30" min="0"></label>
+      <label>Yanlış <input id="nY" type="number" value="8" min="0"></label>
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-top:20px">
+        <div><p style="color:var(--soft)">Boş: <b id="nB">2</b></p><p style="color:var(--soft)">Yanlışların götürdüğü: <b class="r" id="nL">2</b></p></div>
+        <div style="text-align:right"><p style="font-weight:800">NET</p><div class="res" id="nN">28</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 12 BARAJ -->
+<section class="slide" data-title="Baraj var mı?">
+  <div class="tag">Sıkça Karıştırılan</div>
+  <h2>“150 – 180 barajı” <span class="k">artık yok!</span></h2>
+  <p class="sub">2022'den beri genel baraj puanı uygulanmıyor. Bunun yerine <b class="y">en az 0,5 net</b> şartı var.</p>
+  <div class="row anim" style="gap:30px">
+    <div class="col card" style="border-color:var(--yel)">
+      <h3 class="y">TYT puanı hesaplanması için</h3>
+      <p><b>Türkçe</b> <u>veya</u> <b>Temel Matematik</b> testinden en az <b class="y">0,5 net</b></p>
+    </div>
+    <div class="col card" style="border-color:var(--cy)">
+      <h3 class="c">AYT/YDT puanı hesaplanması için</h3>
+      <p>TYT puanının hesaplanmış olması <b>ve</b> o puan türünün testlerinden birinde en az <b class="c">0,5 net</b></p>
+      <p style="font-size:28px;color:var(--soft);margin-top:8px">SAY: Mat veya Fen • EA: Mat veya Edeb-Sos1 • SÖZ: Edeb-Sos1 veya Sos2 • DİL: YDT</p>
+    </div>
+  </div>
+  <div class="card anim" style="margin-top:30px;background:#3A1730;border-color:var(--co)">
+    <p><b class="r">Ama dikkat!</b> Puanının hesaplanması, istediğin bölüme girebileceğin anlamına gelmez. Bazı bölümler <b>başarı sırası şartı</b> arar → sonraki slayt.</p>
+  </div>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 13 BAŞARI SIRASI ŞARTI -->
+<section class="slide" data-title="Başarı sırası şartı">
+  <div class="tag co">Sıralama Barajları</div>
+  <h2>Bu bölümler için <span class="k">sıralama şartı</span> var</h2>
+  <p class="sub">İlgili puan türünde bu sıranın gerisinde kalırsan, o bölümü yazsan bile değerlendirilmez.</p>
+  <div class="bars anim">
+    <div class="bar" style="grid-template-columns:420px 1fr 230px"><span>Tıp <small class="c">(SAY)</small></span><div class="tr"><div class="fl" style="--w:16.7%;background:var(--co)"></div></div><span class="n">ilk 50 bin</span></div>
+    <div class="bar" style="grid-template-columns:420px 1fr 230px"><span>Diş Hekimliği <small class="c">(SAY)</small></span><div class="tr"><div class="fl" style="--w:26.7%;background:var(--co)"></div></div><span class="n">ilk 80 bin</span></div>
+    <div class="bar" style="grid-template-columns:420px 1fr 230px"><span>Eczacılık <small class="c">(SAY)</small></span><div class="tr"><div class="fl" style="--w:33.3%;background:var(--or)"></div></div><span class="n">ilk 100 bin</span></div>
+    <div class="bar" style="grid-template-columns:420px 1fr 230px"><span>Hukuk <small class="y">(EA)</small></span><div class="tr"><div class="fl" style="--w:33.3%;background:var(--or)"></div></div><span class="n">ilk 100 bin</span></div>
+    <div class="bar" style="grid-template-columns:420px 1fr 230px"><span>Mimarlık <small class="c">(SAY)</small></span><div class="tr"><div class="fl" style="--w:83.3%;background:var(--yel)"></div></div><span class="n">ilk 250 bin</span></div>
+    <div class="bar" style="grid-template-columns:420px 1fr 230px"><span>Mühendislik <small class="c">(SAY)</small>*</span><div class="tr"><div class="fl" style="--w:100%;background:var(--gr)"></div></div><span class="n">ilk 300 bin</span></div>
+    <div class="bar" style="grid-template-columns:420px 1fr 230px"><span>Öğretmenlik <small>(tümü)</small></span><div class="tr"><div class="fl" style="--w:100%;background:var(--gr)"></div></div><span class="n">ilk 300 bin</span></div>
+  </div>
+  <p class="note">Değerler <b>2026 tercih kılavuzuna</b> göredir; 2027 kılavuzunda değişebilir. *Bazı mühendislik programları istisnadır. Vakıf üniversiteleri daha yüksek şart koyabilir.</p>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 14 YERLEŞTİRME PUANI -->
+<section class="slide" data-title="Ham puan → yerleştirme puanı">
+  <div class="tag gr">Puanın Anatomisi</div>
+  <h2>Yerleştirme puanı <span class="k">nasıl oluşur?</span></h2>
+  <p class="sub">Tercihte kullanılan puan, sınav puanına okul puanının eklenmesiyle bulunur.</p>
+  <div class="fx anim" style="justify-content:center;margin-top:20px">
+    <div class="bx" style="border-color:var(--cy);min-width:420px">Sınavdan gelen<span class="num c">Ham Puan</span><span style="font-size:26px;color:var(--soft)">100 – 500 arası</span></div>
+    <div class="op">+</div>
+    <div class="bx" style="border-color:var(--gr);min-width:420px">Okul puanı katkısı<span class="num g">OBP × 0,12</span><span style="font-size:26px;color:var(--soft)">30 – 60 puan arası</span></div>
+    <div class="op">=</div>
+    <div class="bx" style="border-color:var(--yel);min-width:420px">Tercihte kullanılan<span class="num y">Yerleştirme P.</span><span style="font-size:26px;color:var(--soft)">en fazla 560</span></div>
+  </div>
+  <div class="row anim" style="margin-top:50px;gap:30px">
+    <div class="col card"><h3 class="c">Puan ≠ Sıralama</h3><p>Puanlar her yıl sınavın zorluğuna göre değişir. Tercihte asıl bakacağın şey <b class="y">başarı sırası</b>dır.</p></div>
+    <div class="col card"><h3 class="c">Standart puan</h3><p>Her test, tüm adayların ortalamasına göre puanlanır. Zor bir testte 1 net, kolay bir testteki 1 netten <b>daha değerli</b>dir.</p></div>
+  </div>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 15 OBP NEDİR -->
+<section class="slide" data-title="OBP nedir?">
+  <div class="tag gr">Okul Puanı</div>
+  <h2>OBP: <span class="k">Ortaöğretim Başarı Puanı</span></h2>
+  <p class="sub">9, 10, 11 ve 12. sınıfların tamamından oluşan <b>diploma notunun</b> 5 katıdır.</p>
+  <div class="fx anim" style="margin-bottom:34px">
+    <div class="bx">Diploma notu<span class="num">85</span></div><div class="op">× 5 =</div>
+    <div class="bx" style="border-color:var(--gr)">OBP<span class="num g">425</span></div><div class="op">× 0,12 =</div>
+    <div class="bx" style="border-color:var(--yel)">Puanına eklenen<span class="num y">+51</span></div>
+  </div>
+  <table class="t anim" style="font-size:36px">
+    <tr><th>Diploma notu</th><th>OBP</th><th>Puana katkı</th><th>100'lük ile farkı</th></tr>
+    <tr><td>50</td><td>250</td><td class="r">+30,0</td><td>−30 puan</td></tr>
+    <tr><td>70</td><td>350</td><td class="o">+42,0</td><td>−18 puan</td></tr>
+    <tr><td>85</td><td>425</td><td class="y">+51,0</td><td>−9 puan</td></tr>
+    <tr><td>100</td><td>500</td><td class="g">+60,0</td><td>—</td></tr>
+  </table>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 16 OBP ETKİSİ (interaktif) -->
+<section class="slide" data-title="OBP ne kadar etkiler?">
+  <div class="tag gr">Canlı Hesap</div>
+  <h2>12. sınıf notların <span class="k">hâlâ önemli!</span></h2>
+  <div class="row" style="gap:50px;margin-top:20px;align-items:stretch">
+    <div class="col card calc" style="border-color:var(--yel)">
+      <h3>🎚️ Diploma notunu kaydır</h3>
+      <input id="oS" type="range" min="50" max="100" step="0.5" value="85">
+      <div class="row" style="justify-content:space-between;margin-top:20px">
+        <div><p style="color:var(--soft)">Diploma notu</p><div class="num" style="font-size:90px" id="oD">85</div></div>
+        <div><p style="color:var(--soft)">OBP</p><div class="num g" style="font-size:90px" id="oO">425</div></div>
+        <div style="text-align:right"><p style="color:var(--soft)">Katkı</p><div class="res" id="oK">+51</div></div>
+      </div>
+      <p style="margin-top:20px;color:var(--soft)">Geçen yıl bir programa yerleşmiş olsaydın: <b class="r" id="oK2">+25,5</b></p>
+    </div>
+    <div class="col">
+      <div class="card" style="margin-bottom:26px"><h3 class="y">Neden önemli?</h3><p>Diploma notundaki <b>her 1 puan = yerleştirme puanında 0,6 puan</b>. Kalabalık puan aralıklarında 1–2 puan, <b class="y">binlerce sıra</b> fark ettirebilir.</p></div>
+      <div class="card"><h3 class="c">12. sınıfın payı</h3><p>Diploma notu dört yılın ders saatine göre ağırlıklı ortalamasıdır. Son yılın notları hâlâ bu ortalamanın <b>dörtte biri kadardır</b> — bırakmak için çok erken!</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 17 OBP KIRILMASI / EK PUAN -->
+<section class="slide" data-title="OBP kırılması ve ek puan">
+  <div class="tag co">Gizli Kurallar</div>
+  <h2>OBP'nin <span class="k">yarıya indiği</span> ve arttığı durumlar</h2>
+  <div class="row anim" style="gap:30px;margin-top:30px">
+    <div class="col card" style="border-color:var(--co)">
+      <div style="font-size:80px">✂️</div>
+      <h3 class="r">OBP kırılması (×0,06)</h3>
+      <p>Bir önceki yılın YKS'sinde bir programa <b>yerleşen</b> aday, ertesi yıl tekrar girerse OBP'si <b>0,12 yerine 0,06</b> ile çarpılır.</p>
+      <p style="margin-top:14px" class="y"><b>Mesaj:</b> “Nasılsa seneye tekrar girerim” diyerek gelişigüzel tercih yapma! Yerleşirsen OBP katkın yarıya iner.</p>
+    </div>
+    <div class="col card" style="border-color:var(--gr)">
+      <div style="font-size:80px">➕</div>
+      <h3 class="g">Ek puan (meslek liseleri)</h3>
+      <p>Meslek lisesi mezunları, kendi alanlarıyla <b>ilgili ön lisans</b> programlarını tercih ettiklerinde OBP × 0,06 kadar <b>ek puan</b> alır.</p>
+      <p style="margin-top:14px;color:var(--soft)">Ayrıca bazı alanlarda sınavsız geçiş hakkı vardır (ÖSYM kılavuzu).</p>
+    </div>
+  </div>
+  <p class="note"><b>Kural ayrıntıları</b> her yıl ÖSYM YKS kılavuzunda yayımlanır; 2027 kılavuzunu mutlaka okuyun.</p>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 18 OKUL BİRİNCİSİ -->
+<section class="slide" data-title="Okul birincisi kontenjanı">
+  <div class="tag">🏆 Okul Birinciliği</div>
+  <h2>Okul birincisi <span class="k">kontenjanı</span> nedir?</h2>
+  <div class="row" style="gap:50px;margin-top:20px;align-items:center">
+    <div class="col anim">
+      <p>Üniversite programları, genel kontenjanın yanında <b class="y">sadece okul birincilerine</b> ayrılmış, ayrı ve küçük bir kontenjan açar.</p>
+      <div class="card" style="margin-top:28px;border-color:var(--yel)">
+        <h3 class="y">Neden büyük avantaj?</h3>
+        <p>Bu kontenjanda Türkiye'deki tüm adaylarla değil, <b>yalnızca o programı seçen diğer okul birincileriyle</b> yarışırsın. Bu yüzden aynı bölüme genel kontenjandan <b>daha düşük bir sırayla</b> girmek mümkün olabilir.</p>
+      </div>
+      <p class="note" style="margin-top:20px">Tercih kılavuzunda her programın satırında <b>“Okul Birincisi Kontenjanı”</b> sütunu bulunur.</p>
+    </div>
+    <svg viewBox="0 0 520 560" width="560" height="600" style="flex:none">
+      <rect x="40" y="380" width="140" height="150" rx="14" fill="#4CD3F5"/><text x="110" y="470" text-anchor="middle" font-family="Brico Y" font-size="72" font-weight="800" fill="#0A1430">2</text>
+      <rect x="190" y="290" width="140" height="240" rx="14" fill="#FFD23F"/><text x="260" y="420" text-anchor="middle" font-family="Brico Y" font-size="90" font-weight="800" fill="#0A1430">1</text>
+      <rect x="340" y="420" width="140" height="110" rx="14" fill="#FF7A6B"/><text x="410" y="492" text-anchor="middle" font-family="Brico Y" font-size="64" font-weight="800" fill="#0A1430">3</text>
+      <g transform="translate(260 170)"><path d="M-80 -90 h160 v60 c0 60 -40 100 -80 100 s-80 -40 -80 -100z" fill="#FFD23F"/><path d="M-80 -70 c-60 0 -60 70 0 70 M80 -70 c60 0 60 70 0 70" stroke="#FFD23F" stroke-width="14" fill="none"/><rect x="-14" y="70" width="28" height="40" fill="#FFB938"/><rect x="-60" y="105" width="120" height="22" rx="8" fill="#FFB938"/><text x="0" y="-5" text-anchor="middle" font-family="Brico Y" font-size="60" font-weight="800" fill="#0A1430">★</text></g>
+    </svg>
+  </div>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 19 OKUL BİRİNCİSİ KURALLAR -->
+<section class="slide" data-title="Okul birinciliği kuralları">
+  <div class="tag">🏆 Okul Birinciliği</div>
+  <h2>Okul birinciliğinde <span class="k">bilmen gerekenler</span></h2>
+  <div class="row anim" style="gap:30px;margin-top:24px">
+    <div class="col card"><ul class="clean ok">
+      <li><b>Kim?</b> Mezun olduğu yıl okulunda diploma notu en yüksek olan öğrenci; okul MEB mevzuatına göre belirler.</li>
+      <li><b>Ne zaman?</b> Hak <b class="y">yalnızca mezun olduğun yıl</b> geçerlidir → 2027 mezunu için sadece 2027 YKS.</li>
+      <li><b>Nasıl?</b> Bilgi okul tarafından sisteme işlenir; sonuç belgende ve tercih ekranında kontrol et.</li>
+    </ul></div>
+    <div class="col card"><ul class="clean no">
+      <li>Sınavdan muaf <b>değilsin</b>: puanının hesaplanması ve tercih koşulları herkes gibi senin için de geçerli.</li>
+      <li><b>Başarı sırası şartları</b> (tıp 50 bin vb.) okul birincisi kontenjanında da aranır.</li>
+      <li>Ertesi yıla <b>devretmez</b>. Mezuniyet yılında kullanmazsan hakkın düşer.</li>
+    </ul></div>
+  </div>
+  <p class="note"><b>Okul birincisi adayları:</b> Haziran'a kadar not ortalamanızı korumak, son sınavlar dahil, doğrudan tercih avantajınızdır.</p>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 20 TERCİH -->
+<section class="slide" data-title="Tercih nasıl yapılır?">
+  <div class="tag cy">Tercih Dönemi</div>
+  <h2><span class="k">24 tercih</span> hakkı: akıllıca kullan</h2>
+  <div class="row" style="gap:40px;margin-top:20px">
+    <div class="col anim">
+      <div class="card" style="margin-bottom:22px"><h3 class="c">Sıralama esastır</h3><p>Yerleşme puana göre değil, <b>yerleştirme puanından çıkan sıraya</b> göre yapılır. Üst sıradakinden başlayarak herkes listesindeki ilk uygun tercihe yerleşir.</p></div>
+      <div class="card"><h3 class="c">Sıranın önemi</h3><p>Listenin <b>en üstüne en çok istediğini</b> yaz. Bir tercihine yerleşirsen alttakilere bakılmaz. Sıralama = önceliğin.</p></div>
+    </div>
+    <div class="col">
+      <svg viewBox="0 0 640 560" width="100%" height="560">
+        <polygon points="40,20 600,20 520,190 120,190" fill="#FF7A6B"/>
+        <text x="320" y="95" text-anchor="middle" font-family="Brico Y" font-size="46" font-weight="800" fill="#0A1430">HAYAL</text>
+        <text x="320" y="145" text-anchor="middle" font-family="Inter Y" font-size="28" font-weight="700" fill="#0A1430">sıranın biraz üstü • ilk 4–6</text>
+        <polygon points="125,200 515,200 445,370 195,370" fill="#FFD23F"/>
+        <text x="320" y="275" text-anchor="middle" font-family="Brico Y" font-size="46" font-weight="800" fill="#0A1430">HEDEF</text>
+        <text x="320" y="325" text-anchor="middle" font-family="Inter Y" font-size="28" font-weight="700" fill="#0A1430">tam sıran • orta 10–12</text>
+        <polygon points="200,380 440,380 390,540 250,540" fill="#3EE59A"/>
+        <text x="320" y="450" text-anchor="middle" font-family="Brico Y" font-size="40" font-weight="800" fill="#0A1430">GARANTİ</text>
+        <text x="320" y="495" text-anchor="middle" font-family="Inter Y" font-size="26" font-weight="700" fill="#0A1430">son 6–8</text>
+      </svg>
+    </div>
+  </div>
+  <p class="note"><b>Vakıf üniversiteleri:</b> burs oranlarını (%100, %50, %25, ücretli) kontrol et. Tercih yaparken son 3 yılın sıralamalarına bak (YÖK Atlas).</p>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 21 DİĞER YOLLAR -->
+<section class="slide" data-title="Diğer yollar ve kapılar">
+  <div class="tag vi">Seçeneklerini Bil</div>
+  <h2>Üniversiteye giden <span class="k">diğer kapılar</span></h2>
+  <div class="row anim" style="gap:24px;margin-top:24px;flex-wrap:wrap">
+    <div class="col card" style="min-width:30%"><div style="font-size:46px;line-height:1">🎓</div><h3>Ön lisans → DGS</h3><p>2 yıllık bölümü bitir, Dikey Geçiş Sınavı ile 4 yıllığa geç.</p></div>
+    <div class="col card" style="min-width:30%"><div style="font-size:46px;line-height:1">🎨</div><h3>Özel yetenek</h3><p>Beden eğitimi, müzik, resim, konservatuvar: YKS puanı + üniversitenin kendi yetenek sınavı.</p></div>
+    <div class="col card" style="min-width:30%"><div style="font-size:46px;line-height:1">🎖️</div><h3>MSÜ / PMYO</h3><p>Askeri öğrenci aday belirleme sınavı (MSÜ) ayrı yapılır; polislik için TYT puanı ve ek aşamalar.</p></div>
+  </div>
+  <div class="row anim" style="gap:24px;margin-top:24px">
+    <div class="col card"><div style="font-size:46px;line-height:1">💻</div><h3>Açıköğretim</h3><p>Birçok açıköğretim programına sınavsız veya düşük puanla kayıt.</p></div>
+    <div class="col card"><div style="font-size:46px;line-height:1">🔁</div><h3>Ek tercih</h3><p>Yerleşemediysen Eylül'deki ek tercihte boş kalan kontenjanlar için şansın var.</p></div>
+    <div class="col card"><div style="font-size:46px;line-height:1">🏠</div><h3>KYK yurt & burs</h3><p>Kayıttan sonra e-Devlet üzerinden başvuru — tarihleri kaçırma.</p></div>
+  </div>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 22 SINAV GÜNÜ ÇANTA -->
+<section class="slide" data-title="Sınav günü: yanına al / alma">
+  <div class="tag gr">Sınav Günü</div>
+  <h2>Sınav çantası: <span class="k">al / alma</span></h2>
+  <div class="row anim" style="gap:34px;margin-top:20px">
+    <div class="col card" style="border-color:var(--gr)"><h3 class="g">✔ Yanına al</h3><ul class="clean ok">
+      <li><b>Geçerli kimlik</b>: T.C. kimlik kartı, nüfus cüzdanı veya geçerli pasaport</li>
+      <li><b>Sınava giriş belgesi</b> (çıktısı yanında olsun)</li>
+      <li>Şeffaf şişede su, küçük atıştırmalık (kurallar giriş belgesinde)</li>
+      <li>Kurşun kalem, silgi ve kalemtıraş <b>ÖSYM tarafından salonda verilir</b></li>
+    </ul></div>
+    <div class="col card" style="border-color:var(--co)"><h3 class="r">✕ Binaya sokma</h3><ul class="clean no">
+      <li><b>Cep telefonu</b> (kapalı bile olsa), akıllı saat, kulaklık</li>
+      <li><b>Her türlü saat</b>, hesap makinesi, elektronik cihaz</li>
+      <li>Cüzdan, anahtar, çanta, metal takı, kalem, kitap/not</li>
+      <li>Şapka, atkı vb. (sağlık gerekçesi yoksa)</li>
+    </ul></div>
+  </div>
+  <p class="note"><b>Kesin liste:</b> sınava giriş belgesinin arkasındaki kurallar. Yasak eşya ile yakalanırsan sınavın <b>geçersiz</b> sayılır.</p>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 23 SINAV KURALLARI -->
+<section class="slide" data-title="Salonda kurallar">
+  <div class="tag gr">Sınav Günü</div>
+  <h2>Salonda <span class="k">dikkat edilecekler</span></h2>
+  <div class="row anim" style="gap:26px;margin-top:20px">
+    <div class="col card"><div class="num y" style="font-size:78px;line-height:1">45'</div><h3>Erken git</h3><p>Binaya en az 45–60 dk önce git. Sınav başladıktan sonra binaya <b>alınmazsın</b>.</p></div>
+    <div class="col card"><div class="num c" style="font-size:78px;line-height:1">75'</div><h3>İlk 75 dk</h3><p>Sınavın ilk 75 ve son 15 dakikasında salondan <b>çıkamazsın</b>.</p></div>
+    <div class="col card"><div class="num g" style="font-size:78px;line-height:1">A/B</div><h3>Kitapçık türü</h3><p>Kitapçık türünü ve T.C. no'nu cevap kâğıdına <b>doğru kodla</b>.</p></div>
+  </div>
+  <div class="row anim" style="gap:26px;margin-top:26px">
+    <div class="col card"><div style="font-size:46px;line-height:1">✏️</div><h3>Kodlamayı erteleme</h3><p>Cevapları <b>her sayfa/test bitince</b> optiğe geçir; son 5 dakikaya bırakma. Sadece optik değerlendirilir!</p></div>
+    <div class="col card"><div style="font-size:46px;line-height:1">⚫</div><h3>Tam doldur</h3><p>Yuvarlağı tam karart, temiz sil. Bir soruya iki işaret = <b>yanlış</b>.</p></div>
+  </div>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 24 ZAMAN YÖNETİMİ -->
+<section class="slide" data-title="TYT zaman yönetimi">
+  <div class="tag cy">Strateji</div>
+  <h2>TYT'de <span class="k">165 dakikayı</span> nasıl bölerim?</h2>
+  <p class="sub">Önerilen bir plan — denemelerde kendine göre ayarla.</p>
+  <div class="anim" style="display:flex;height:150px;border-radius:26px;overflow:hidden;border:3px solid var(--line);font-weight:800;font-size:32px;color:var(--bg)">
+    <div style="flex:45;background:var(--yel);display:flex;flex-direction:column;justify-content:center;padding-left:22px">Türkçe<span class="num" style="font-size:44px">45 dk</span></div>
+    <div style="flex:20;background:var(--co);display:flex;flex-direction:column;justify-content:center;padding-left:16px">Sosyal<span class="num" style="font-size:44px">20</span></div>
+    <div style="flex:65;background:var(--cy);display:flex;flex-direction:column;justify-content:center;padding-left:22px">Temel Matematik<span class="num" style="font-size:44px">65 dk</span></div>
+    <div style="flex:25;background:var(--gr);display:flex;flex-direction:column;justify-content:center;padding-left:16px">Fen<span class="num" style="font-size:44px">25</span></div>
+    <div style="flex:10;background:#fff;display:flex;flex-direction:column;justify-content:center;padding-left:10px;font-size:24px">Kontrol<span class="num" style="font-size:36px">10</span></div>
+  </div>
+  <div class="row anim" style="gap:26px;margin-top:40px">
+    <div class="col card"><h3 class="y">🔄 Turlama tekniği</h3><p>1. tur: emin olduklarını çöz. 2. tur: uğraştıranlara dön. Tek soruya <b>3 dakikadan fazla</b> takılma.</p></div>
+    <div class="col card"><h3 class="y">🎯 Kendi sıranı belirle</h3><p>Herkes Türkçe ile başlamak zorunda değil. Denemelerde dene, <b>en verimli sırayı</b> sabitle.</p></div>
+  </div>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 25 ÇALIŞMA PLANI -->
+<section class="slide" data-title="Kalan süre için çalışma planı">
+  <div class="tag co">Yol Haritası</div>
+  <h2>Haziran'a kadar <span class="k">4 evre</span></h2>
+  <div class="tl anim" style="margin-top:20px">
+    <div class="st" style="border-top:12px solid var(--cy)"><div class="ic">🧱</div><div class="d c">Aralık – Şubat</div><div class="t"><b>Eksik kapatma.</b> Konu tekrarı, her gün soru çözümü. Haftada 1 TYT denemesi. <b>Başvuruyu unutma!</b></div></div>
+    <div class="st" style="border-top:12px solid var(--yel)"><div class="ic">📈</div><div class="d y">Mart – Nisan</div><div class="t"><b>Deneme dönemi.</b> Haftada 1 TYT + 1 AYT. Her denemenin <b>yanlış analizini</b> yaz.</div></div>
+    <div class="st" style="border-top:12px solid var(--or)"><div class="ic">⏱️</div><div class="d o">Mayıs</div><div class="t"><b>Sınav provası.</b> Denemeleri gerçek saatte (10.15) ve gerçek sürede çöz. Çıkmış ÖSYM soruları.</div></div>
+    <div class="st" style="border-top:12px solid var(--gr)"><div class="ic">🧘</div><div class="d g">Haziran</div><div class="t"><b>Tazeleme.</b> Yeni konu yok; formül, kavram tekrarı. Uyku düzeni, sınav binasını gör.</div></div>
+  </div>
+  <div class="row anim" style="gap:26px;margin-top:30px">
+    <div class="col card"><h3>📚 ÖSYM çıkmış soruları</h3><p>osym.gov.tr'de önceki yılların soru ve cevapları ücretsiz yayımlanır. En iyi kaynak budur.</p></div>
+    <div class="col card"><h3>😴 Uyku = puan</h3><p>Sınavdan 2 hafta önce 23.00 – 07.00 düzenine geç. Sınav sabahı beynin uyanık olsun.</p></div>
+  </div>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 26 EFSANELER -->
+<section class="slide" data-title="Efsaneler ve gerçekler">
+  <div class="tag co">Doğru Bilinen Yanlışlar</div>
+  <h2>Efsane mi, <span class="k">gerçek mi?</span></h2>
+  <div class="myth anim" style="margin-top:20px">
+    <div class="m">“TYT'de 150 almazsam bitti.”</div><div class="f">Genel baraj 2022'de kalktı. Türkçe veya matematikte 0,5 net yeterli; bazı bölümlerde sıralama şartı var.</div>
+    <div class="m">“12. sınıf notları artık önemsiz.”</div><div class="f">Diploma notunun ~¼'ü bu yıldan. OBP ile en fazla 60 puan eklenir.</div>
+    <div class="m">“Bilmediğim soruları rastgele işaretlerim.”</div><div class="f">4 yanlış 1 doğruyu götürür. Kör tahmin ortalamada kazandırmaz; şık elediysen dene.</div>
+    <div class="m">“Sayısalcıyım, Sosyal testini boş bırakırım.”</div><div class="f">TYT'deki her test her puan türüne katkı verir. Sosyal ve Fen'in 5–10 neti ciddi sıra kazandırır.</div>
+  </div>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 27 SSS -->
+<section class="slide" data-title="Sıkça sorulan sorular">
+  <div class="tag">SSS</div>
+  <h2>Aklına <span class="k">takılabilecekler</span></h2>
+  <div class="qa anim" style="margin-top:14px">
+    <div class="card"><h3>AYT'ye girmezsem ne olur?</h3><p>Yalnızca TYT puanın hesaplanır; sadece ön lisans programlarını ve TYT puanıyla alan programları tercih edebilirsin.</p></div>
+    <div class="card"><h3>İki puan türüyle de tercih yapabilir miyim?</h3><p>Evet. AYT'de 4 testi de çözebilirsin; 24 tercihin içinde farklı puan türlerinden bölümler olabilir.</p></div>
+    <div class="card"><h3>Başvuruyu kaçırırsam?</h3><p>Geç başvuru günleri genelde olur ama ücreti yüksektir. 4 Şubat – 2 Mart'ı takvimine yaz.</p></div>
+    <div class="card"><h3>Sınav yerimi seçebilir miyim?</h3><p>Başvuruda sınava gireceğin şehri seçersin; bina ve salonu ÖSYM atar, giriş belgesinde görürsün.</p></div>
+    <div class="card"><h3>Sağlık sorunum / engelim var.</h3><p>Başvuruda belirt; ÖSYM ek süre, ayrı salon, okuyucu-işaretleyici gibi düzenlemeler yapar.</p></div>
+    <div class="card"><h3>Yerleşip kayıt olmazsam?</h3><p>Ertesi yıl tekrar girersen OBP katkın yine yarıya iner (×0,06). Tercih listeni ciddiyetle yap.</p></div>
+  </div>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 28 KAYNAKLAR -->
+<section class="slide" data-title="Güvenilir kaynaklar">
+  <div class="tag cy">Resmî Kaynaklar</div>
+  <h2>Bilgiyi <span class="k">doğru yerden</span> al</h2>
+  <p class="sub">Sosyal medya yerine resmî sitelere güven. Bu adresleri kaydet:</p>
+  <div class="row anim" style="gap:26px;flex-wrap:wrap">
+    <div class="col card" style="min-width:45%"><h3 class="y">osym.gov.tr</h3><p>Sınav takvimi, YKS kılavuzu, duyurular, çıkmış sorular</p></div>
+    <div class="col card" style="min-width:45%"><h3 class="y">ais.osym.gov.tr</h3><p>Başvuru, sınava giriş belgesi, sonuç belgesi, tercih ekranı</p></div>
+    <div class="col card" style="min-width:45%"><h3 class="c">yokatlas.yok.gov.tr</h3><p>Bölümlerin taban puanları, başarı sıraları, kontenjanları</p></div>
+    <div class="col card" style="min-width:45%"><h3 class="c">ÖSYM Mobil &amp; e-Okul</h3><p>Sonuç bildirimleri; diploma notu ve okul birinciliği bilgileri</p></div>
+  </div>
+  <p class="note">Bu sunumdaki bilgiler ÖSYM 2027 takvimi ve 2026 kılavuzlarına dayanır. <b>2027-YKS kılavuzu</b> yayımlanınca kuralları tekrar kontrol edin.</p>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+<!-- 29 KAPANIŞ -->
+<section class="slide cover" data-title="Kapanış">
+  <div class="anim" style="text-align:center;align-self:center">
+    <div style="font-size:140px">🚀</div>
+    <h1 style="font-size:130px">Hedef <span class="yr">belli</span>,<br>yol <span style="color:var(--cy)">belli.</span></h1>
+    <p class="lead" style="margin-top:30px">Şimdi sıra senin emeğinde. <span class="y">Her gün biraz, ama her gün.</span></p>
+    <p style="font-size:44px;font-weight:800;margin-top:10px">Sorularınız? 🙋</p>
+  </div>
+  <div class="foot"><span>YKS 2027 Rehberi</span><span class="pn"></span></div>
+</section>
+
+</div>
+
+<div id="ui"><div id="prog"></div></div>
+<div id="ctr"><button id="bP" aria-label="Önceki">◀</button><button id="bO">Tüm slaytlar</button><button id="bF">Tam ekran</button><button id="bN" aria-label="Sonraki">▶</button></div>
+<div id="grid"></div>
+
+<script>
+(function(){
+  const stage=document.getElementById('stage');
+  const S=[...document.querySelectorAll('.slide')];
+  let i=0;
+  const hash=parseInt(location.hash.slice(1));
+  if(hash>0&&hash<=S.length) i=hash-1;
+  S.forEach((s,k)=>{const p=s.querySelector('.pn'); if(p) p.textContent=(k+1)+' / '+S.length;});
+  function fit(){const sc=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform='translate(-50%,-50%) scale('+sc+')';}
+  function show(n){i=Math.max(0,Math.min(S.length-1,n));S.forEach((s,k)=>{s.classList.toggle('on',k===i);s.classList.toggle('prev',k<i);});document.getElementById('prog').style.width=((i+1)/S.length*100)+'%';history.replaceState(null,'','#'+(i+1));}
+  addEventListener('resize',fit);fit();show(i);
+  addEventListener('keydown',e=>{
+    if(e.target.tagName==='INPUT')return;
+    if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();show(i+1);}
+    else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();show(i-1);}
+    else if(e.key==='Home')show(0);else if(e.key==='End')show(S.length-1);
+    else if(e.key==='f'||e.key==='F')fs();
+    else if(e.key==='o'||e.key==='O'||e.key==='Escape')grid(e.key!=='Escape');
+  });
+  stage.addEventListener('click',e=>{if(e.target.closest('input,button,label,a'))return;show(e.clientX>innerWidth*0.33?i+1:i-1);});
+  let tx=null;addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+  addEventListener('touchend',e=>{if(tx===null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)show(d<0?i+1:i-1);tx=null;});
+  function fs(){if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();else document.exitFullscreen();}
+  const G=document.getElementById('grid');
+  function grid(open){if(open===undefined)open=!G.classList.contains('show');if(open){G.innerHTML='';S.forEach((s,k)=>{const b=document.createElement('button');b.innerHTML='<span>'+(k+1)+'</span>'+s.dataset.title;if(k===i)b.className='cur';b.onclick=()=>{show(k);grid(false)};G.appendChild(b);});}G.classList.toggle('show',open);}
+  document.getElementById('bP').onclick=()=>show(i-1);document.getElementById('bN').onclick=()=>show(i+1);
+  document.getElementById('bO').onclick=()=>grid();document.getElementById('bF').onclick=fs;
+
+  // geri sayım: TYT 19 Haziran 2027 10:15 (TSİ, UTC+3)
+  const T=Date.UTC(2027,5,19,7,15);
+  function cd(){let d=Math.max(0,T-Date.now());const D=Math.floor(d/864e5);d-=D*864e5;const H=Math.floor(d/36e5);d-=H*36e5;const M=Math.floor(d/6e4);
+    document.getElementById('cdD').textContent=D;document.getElementById('cdH').textContent=H;document.getElementById('cdM').textContent=M;}
+  cd();setInterval(cd,20000);
+
+  // net
+  const q=document.getElementById('nQ'),dd=document.getElementById('nD'),yy=document.getElementById('nY');
+  const fmt=x=>(Math.round(x*100)/100).toLocaleString('tr-TR');
+  function net(){let Q=+q.value||0,D=Math.max(0,+dd.value||0),Y=Math.max(0,+yy.value||0);if(D+Y>Q){Y=Math.max(0,Q-D);}
+    document.getElementById('nB').textContent=Math.max(0,Q-D-Y);document.getElementById('nL').textContent=fmt(Y/4);document.getElementById('nN').textContent=fmt(D-Y/4);}
+  [q,dd,yy].forEach(el=>el.addEventListener('input',net));net();
+
+  // OBP
+  const os=document.getElementById('oS');
+  function obp(){const d=+os.value,o=d*5;document.getElementById('oD').textContent=fmt(d);document.getElementById('oO').textContent=fmt(o);
+    document.getElementById('oK').textContent='+'+fmt(o*0.12);document.getElementById('oK2').textContent='+'+fmt(o*0.06);}
+  os.addEventListener('input',obp);obp();
+})();
+</script>
+</body>
+</html>

@@ -28,3 +28,10 @@ Herhangi bir statik sunucu yeterlidir (dosyayı doğrudan açmak service worker 
 ```
 npx serve .
 ```
+
+## YKS 2027 Rehberlik Sunumu
+
+`yks2027/` klasöründe 12. sınıflar için 29 slaytlık YKS 2027 sunumu bulunur.
+
+- Canlı: `/yks2027/` (ok tuşları / tıklama ile ilerler, **O** tüm slaytlar, **F** tam ekran)
+- Çevrimdışı: `yks2027/YKS-2027-Sunum.pdf`
