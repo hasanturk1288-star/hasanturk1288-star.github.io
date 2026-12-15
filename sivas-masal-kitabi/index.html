@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Öykü ile Tuna Sivas'ta – Bir Aile Masalı</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#2b2d42;--paper:#fffaf0;--accent:#ff7a59;}
+  *{box-sizing:border-box}
+  body{margin:0;background:#2d3250;font-family:'Nunito',sans-serif;color:var(--ink)}
+  .book{max-width:1000px;margin:0 auto;padding:18px 10px 90px}
+  .page{background:var(--paper);border-radius:18px;overflow:hidden;margin:0 auto 26px;
+        box-shadow:0 12px 30px rgba(0,0,0,.35);position:relative;aspect-ratio:1000/820;display:flex;flex-direction:column}
+  .page svg{display:block;width:100%;height:auto}
+  .text{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;
+        padding:6px 40px;font-family:'Baloo 2',cursive;font-weight:700;font-size:clamp(17px,3.1vw,31px);line-height:1.3}
+  .text b{color:var(--accent)}
+  .num{position:absolute;bottom:8px;right:16px;font-size:14px;color:#999;font-weight:800}
+  .cover .text{display:none}
+  .cover{aspect-ratio:1000/820}
+  .cover svg{height:100%}
+  nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:10px;padding:10px;background:rgba(20,22,40,.85);z-index:5}
+  nav button{font:800 16px 'Nunito';border:0;border-radius:30px;padding:10px 20px;background:#ffd166;color:#2b2d42;cursor:pointer}
+  body.single .page{display:none} body.single .page.on{display:flex}
+  @media print{
+    body{background:#fff} nav{display:none} .book{padding:0;max-width:none}
+    .page{box-shadow:none;border-radius:0;margin:0;page-break-after:always;break-after:page;width:100%}
+    body.single .page{display:flex}
+    @page{size:A4 landscape;margin:8mm}
+  }
+</style>
+</head>
+<body>
+<div class="book" id="book"></div>
+<nav>
+  <button onclick="go(-1)">◀ Geri</button>
+  <button onclick="toggle()" id="mode">📖 Tek Sayfa</button>
+  <button onclick="go(1)">İleri ▶</button>
+</nav>
+<script>
+/* ============ Yardımcılar ============ */
+const S = (w=1000,h=620,inner='') => `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">${DEFS}${inner}</svg>`;
+const DEFS = `<defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc7ff"/><stop offset="1" stop-color="#d9f1ff"/></linearGradient>
+ <linearGradient id="sunset" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a8b"/><stop offset=".6" stop-color="#ffc48c"/><stop offset="1" stop-color="#ffe8b0"/></linearGradient>
+ <linearGradient id="night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141e46"/><stop offset="1" stop-color="#3b3f7a"/></linearGradient>
+ <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2ad1c9"/><stop offset="1" stop-color="#0e8fa8"/></linearGradient>
+ <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd16a"/><stop offset="1" stop-color="#5fae4b"/></linearGradient>
+ <linearGradient id="room" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9cc"/><stop offset="1" stop-color="#ffd9a8"/></linearGradient>
+ <radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+ <filter id="soft"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-opacity=".18"/></filter>
+</defs>`;
+const SKIN = '#ffd9bf', SKIN_D = '#f2bfa0', OUT = '#3a2a28';
+
+/* ============ Anime karakter çizici ============ */
+function person(o){
+  const {x,y,h,hair,hairStyle,top,bottom,shoe,dress,stripes,beard,iris='#5a3a22',
+         pose='down',mood='smile',flip=false,kid=false,shirtText,gap} = o;
+  const r = kid ? h*0.2 : h*0.15;             // baş yarıçapı
+  const cx = x, cy = y - h + r;
+  const neckY = cy + r*0.95;
+  const bodyH = (h - 2*r) * (dress ? 0.62 : 0.45);
+  const tw = r * (kid?1.25:1.3);               // gövde yarı genişlik
+  const legTop = neckY + bodyH;
+  const legW = tw*0.36;
+  let g = '';
+  // arka saç
+  if (hairStyle==='long') g += `<path d="M${cx-r*1.08},${cy-r*.2} Q${cx-r*1.3},${cy+r*1.9} ${cx-r*.8},${cy+r*2.3} L${cx+r*.8},${cy+r*2.3} Q${cx+r*1.3},${cy+r*1.9} ${cx+r*1.08},${cy-r*.2} Z" fill="${hair}"/>`;
+  if (hairStyle==='pony') g += `<path d="M${cx+r*.7},${cy-r*.5} Q${cx+r*1.9},${cy+r*.2} ${cx+r*1.2},${cy+r*2.4} Q${cx+r*1.0},${cy+r*1.2} ${cx+r*.6},${cy+r*.3}Z" fill="${hair}"/><circle cx="${cx+r*.85}" cy="${cy-r*.45}" r="${r*.13}" fill="#ff5d73"/>`;
+  // bacaklar
+  const lg = (lx) => `<rect x="${lx-legW/2}" y="${legTop-4}" width="${legW}" height="${y-legTop}" rx="${legW/2}" fill="${SKIN}"/>`;
+  g += lg(cx - tw*0.42) + lg(cx + tw*0.42);
+  // şort
+  if (!dress){
+    const sh = (y-legTop)*(kid?0.42:0.48);
+    g += `<path d="M${cx-tw*.92},${legTop-6} L${cx+tw*.92},${legTop-6} L${cx+tw*.98},${legTop+sh} L${cx+tw*.06},${legTop+sh} L${cx},${legTop+sh*.35} L${cx-tw*.06},${legTop+sh} L${cx-tw*.98},${legTop+sh} Z" fill="${bottom}"/>`;
+    if (stripes==='shorts') for(let i=1;i<5;i++) g+=`<line x1="${cx-tw*.92+i*tw*.37}" y1="${legTop-6}" x2="${cx-tw*.98+i*tw*.39}" y2="${legTop+sh}" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>`;
+    if (o.logo) g += `<text x="${cx+tw*.5}" y="${legTop+sh*.7}" font-size="${r*.35}" font-family="Baloo 2" font-weight="800" fill="#cfd8ff" text-anchor="middle">${o.logo}</text>`;
+  }
+  // ayakkabı
+  const sw = legW*1.5;
+  const shoeF = (sx) => `<ellipse cx="${sx}" cy="${y}" rx="${sw/2+2}" ry="${legW*.42}" fill="${shoe}" stroke="${OUT}" stroke-opacity=".25"/>`;
+  g += shoeF(cx - tw*0.42) + shoeF(cx + tw*0.42);
+  // gövde
+  if (dress){
+    g += `<path d="M${cx-tw*.8},${neckY} L${cx+tw*.8},${neckY} Q${cx+tw*1.05},${legTop} ${cx+tw*1.25},${legTop+8} L${cx-tw*1.25},${legTop+8} Q${cx-tw*1.05},${legTop} ${cx-tw*.8},${neckY}Z" fill="${top}"/>`;
+    g += `<path d="M${cx-tw*.95},${neckY+2} L${cx-tw*1.25},${neckY+r*.55} L${cx-tw*.7},${neckY+r*.5}Z M${cx+tw*.95},${neckY+2} L${cx+tw*1.25},${neckY+r*.55} L${cx+tw*.7},${neckY+r*.5}Z" fill="${top}"/>`;
+    g += `<line x1="${cx-tw*.6}" y1="${neckY}" x2="${cx+tw*.75}" y2="${legTop-bodyH*.45}" stroke="#d6c7b0" stroke-width="2"/>`;
+  } else {
+    g += `<path d="M${cx-tw*.75},${neckY} Q${cx},${neckY+r*.35} ${cx+tw*.75},${neckY} L${cx+tw},${legTop} L${cx-tw},${legTop}Z" fill="${top}"/>`;
+    if (stripes==='tank'){ g += `<rect x="${cx-tw*.93}" y="${neckY+bodyH*.42}" width="${tw*1.86}" height="${bodyH*.12}" fill="#fff"/><rect x="${cx-tw*.95}" y="${neckY+bodyH*.6}" width="${tw*1.9}" height="${bodyH*.07}" fill="#fff"/>`;}
+    if (shirtText) g += `<text x="${cx}" y="${neckY+bodyH*.36}" font-size="${r*.17}" fill="#fff" text-anchor="middle" font-family="Nunito" font-weight="800">${shirtText}</text>`;
+  }
+  // kollar
+  const armW = legW*.8, sy = neckY + r*.25, ax = tw*.98;
+  const arm = (side, kind) => {
+    const sx = cx + side*ax; let ex, ey;
+    if (kind==='up'){ ex = sx + side*r*.7; ey = sy - r*1.6; }
+    else if (kind==='wave'){ ex = sx + side*r*.9; ey = sy - r*1.2; }
+    else if (kind==='out'){ ex = sx + side*r*1.4; ey = sy + r*.6; }
+    else if (kind==='hand'){ ex = sx + side*r*.9; ey = sy + bodyH*.9; }
+    else { ex = sx + side*r*.25; ey = sy + bodyH*.95; }
+    return `<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${SKIN}" stroke-width="${armW}" stroke-linecap="round"/><circle cx="${ex}" cy="${ey}" r="${armW*.62}" fill="${SKIN}"/>`;
+  };
+  const [pl, pr] = Array.isArray(pose) ? pose : [pose, pose==='wave'?'down':pose];
+  g += arm(-1, flip?pr:pl) + arm(1, flip?pl:pr);
+  // boyun & kafa
+  g += `<rect x="${cx-r*.18}" y="${cy+r*.7}" width="${r*.36}" height="${r*.4}" fill="${SKIN_D}"/>`;
+  g += `<circle cx="${cx-r*.98}" cy="${cy+r*.15}" r="${r*.2}" fill="${SKIN}"/><circle cx="${cx+r*.98}" cy="${cy+r*.15}" r="${r*.2}" fill="${SKIN}"/>`;
+  g += `<path d="M${cx-r},${cy-r*.1} Q${cx-r},${cy+r*.75} ${cx},${cy+r*1.02} Q${cx+r},${cy+r*.75} ${cx+r},${cy-r*.1} Q${cx+r},${cy-r} ${cx},${cy-r} Q${cx-r},${cy-r} ${cx-r},${cy-r*.1}Z" fill="${SKIN}"/>`;
+  if (beard) g += `<path d="M${cx-r*.95},${cy+r*.1} Q${cx-r*.9},${cy+r*.8} ${cx},${cy+r*1.02} Q${cx+r*.9},${cy+r*.8} ${cx+r*.95},${cy+r*.1} Q${cx+r*.6},${cy+r*.75} ${cx},${cy+r*.8} Q${cx-r*.6},${cy+r*.75} ${cx-r*.95},${cy+r*.1}Z" fill="#3b2b25" fill-opacity=".28"/>`;
+  // gözler
+  const ey = cy + r*.12, ex = r*.4, erx = r*(kid?.2:.17), ery = r*(kid?.27:.23);
+  const eye = (exx) => {
+    if (mood==='sleep') return `<path d="M${exx-erx},${ey} Q${exx},${ey+ery*.7} ${exx+erx},${ey}" stroke="${OUT}" stroke-width="${r*.06}" fill="none" stroke-linecap="round"/>`;
+    if (mood==='joy') return `<path d="M${exx-erx},${ey+ery*.3} Q${exx},${ey-ery*.9} ${exx+erx},${ey+ery*.3}" stroke="${OUT}" stroke-width="${r*.07}" fill="none" stroke-linecap="round"/>`;
+    return `<ellipse cx="${exx}" cy="${ey}" rx="${erx}" ry="${ery}" fill="${OUT}"/>
+      <ellipse cx="${exx}" cy="${ey+ery*.15}" rx="${erx*.78}" ry="${ery*.72}" fill="${iris}"/>
+      <ellipse cx="${exx}" cy="${ey+ery*.45}" rx="${erx*.55}" ry="${ery*.3}" fill="#fff" fill-opacity=".25"/>
+      <circle cx="${exx-erx*.35}" cy="${ey-ery*.38}" r="${erx*.38}" fill="#fff"/>
+      <circle cx="${exx+erx*.35}" cy="${ey+ery*.3}" r="${erx*.16}" fill="#fff"/>
+      <path d="M${exx-erx*1.25},${ey-ery*.75} Q${exx},${ey-ery*1.35} ${exx+erx*1.2},${ey-ery*.85}" stroke="${OUT}" stroke-width="${r*.06}" fill="none" stroke-linecap="round"/>`;
+  };
+  g += eye(cx-ex) + eye(cx+ex);
+  // kaşlar
+  g += `<path d="M${cx-ex-erx},${ey-ery*1.7} Q${cx-ex},${ey-ery*2} ${cx-ex+erx},${ey-ery*1.75} M${cx+ex-erx},${ey-ery*1.75} Q${cx+ex},${ey-ery*2} ${cx+ex+erx},${ey-ery*1.7}" stroke="${hair}" stroke-width="${r*.06}" fill="none" stroke-linecap="round"/>`;
+  // yanaklar, burun, ağız
+  g += `<ellipse cx="${cx-r*.6}" cy="${cy+r*.48}" rx="${r*.15}" ry="${r*.08}" fill="#ff8fa3" fill-opacity=".55"/><ellipse cx="${cx+r*.6}" cy="${cy+r*.48}" rx="${r*.15}" ry="${r*.08}" fill="#ff8fa3" fill-opacity=".55"/>`;
+  g += `<path d="M${cx-r*.03},${cy+r*.42} l${r*.05},${r*.06}" stroke="${SKIN_D}" stroke-width="${r*.05}" stroke-linecap="round"/>`;
+  const my = cy + r*.62;
+  if (mood==='open'||mood==='joy') g += `<path d="M${cx-r*.2},${my} Q${cx},${my+r*.32} ${cx+r*.2},${my}Z" fill="#c2414b"/><path d="M${cx-r*.1},${my+r*.12} Q${cx},${my+r*.2} ${cx+r*.1},${my+r*.12}" fill="#ff8a95"/>`;
+  else if (mood==='wow') g += `<ellipse cx="${cx}" cy="${my+r*.06}" rx="${r*.09}" ry="${r*.12}" fill="#c2414b"/>`;
+  else if (mood==='sleep') g += `<path d="M${cx-r*.08},${my+r*.04} Q${cx},${my+r*.1} ${cx+r*.08},${my+r*.04}" stroke="${OUT}" stroke-width="${r*.04}" fill="none"/>`;
+  else g += `<path d="M${cx-r*.18},${my} Q${cx},${my+r*.18} ${cx+r*.18},${my}" stroke="${OUT}" stroke-width="${r*.055}" fill="none" stroke-linecap="round"/>`;
+  // ön saç
+  if (hairStyle==='long' || hairStyle==='pony'){
+    g += `<path d="M${cx-r*1.08},${cy+r*.5} Q${cx-r*1.2},${cy-r*1.25} ${cx},${cy-r*1.12} Q${cx+r*1.2},${cy-r*1.25} ${cx+r*1.08},${cy+r*.5} Q${cx+r*.95},${cy-r*.2} ${cx+r*.62},${cy-r*.42} L${cx+r*.4},${cy-r*.1} L${cx+r*.18},${cy-r*.5} L${cx-r*.12},${cy-r*.15} L${cx-r*.35},${cy-r*.55} L${cx-r*.62},${cy-r*.2} Q${cx-r*.92},${cy-r*.1} ${cx-r*1.08},${cy+r*.5}Z" fill="${hair}"/>`;
+    g += `<path d="M${cx-r*.5},${cy-r*.85} Q${cx-r*.1},${cy-r*1.02} ${cx+r*.3},${cy-r*.9}" stroke="#fff" stroke-opacity=".3" stroke-width="${r*.08}" fill="none" stroke-linecap="round"/>`;
+  } else if (hairStyle==='boy'){
+    g += `<path d="M${cx-r*1.05},${cy+r*.1} Q${cx-r*1.15},${cy-r*1.2} ${cx},${cy-r*1.15} Q${cx+r*1.15},${cy-r*1.2} ${cx+r*1.05},${cy+r*.1} L${cx+r*.85},${cy-r*.3} L${cx+r*.6},${cy-r*.15} L${cx+r*.45},${cy-r*.45} L${cx+r*.2},${cy-r*.22} L${cx},${cy-r*.5} L${cx-r*.25},${cy-r*.2} L${cx-r*.45},${cy-r*.48} L${cx-r*.7},${cy-r*.18} L${cx-r*.85},${cy-r*.3}Z" fill="${hair}"/>`;
+    g += `<path d="M${cx-r*.4},${cy-r*.9} Q${cx},${cy-r*1.05} ${cx+r*.35},${cy-r*.92}" stroke="#fff" stroke-opacity=".3" stroke-width="${r*.08}" fill="none" stroke-linecap="round"/>`;
+  } else { // man
+    g += `<path d="M${cx-r*1.02},${cy} Q${cx-r*1.1},${cy-r*1.2} ${cx},${cy-r*1.12} Q${cx+r*1.1},${cy-r*1.2} ${cx+r*1.02},${cy} L${cx+r*.9},${cy-r*.45} Q${cx+r*.3},${cy-r*.6} ${cx-r*.1},${cy-r*.62} Q${cx-r*.6},${cy-r*.55} ${cx-r*.9},${cy-r*.45}Z" fill="${hair}"/>`;
+  }
+  if (o.crown) g += `<g transform="translate(${cx},${cy-r*1.05})">${[-.7,-.35,0,.35,.7].map((k,i)=>`<circle cx="${k*r}" cy="${-Math.cos(k)*r*.12}" r="${r*.16}" fill="${['#ff8fab','#fff','#ffd166','#fff','#ff8fab'][i]}" stroke="#e86a92" stroke-width="1"/>`).join('')}</g>`;
+  if (o.hat) g += `<path d="M${cx-r*1.05},${cy-r*.35} Q${cx},${cy-r*1.6} ${cx+r*1.05},${cy-r*.35}Z" fill="${o.hat}"/><rect x="${cx-r*1.35}" y="${cy-r*.42}" width="${r*2.7}" height="${r*.16}" rx="${r*.08}" fill="${o.hat}"/>`;
+  return `<g filter="url(#soft)">${g}</g>`;
+}
+/* Aile üyeleri */
+const GAMZE = (x,y,s=1,p={}) => person({x,y,h:330*s,hair:'#2a1b18',hairStyle:'pony',top:'#1e8fe0',dress:true,shoe:'#e8343b',iris:'#4a2b1d',...p});
+const OYKU  = (x,y,s=1,p={}) => person({x,y,h:250*s,hair:'#5a3324',hairStyle:'long',top:'#ffc9d8',bottom:'#7fa6d6',stripes:'shorts',shoe:'#d8c8ff',kid:true,iris:'#6b3e26',...p});
+const TUNA  = (x,y,s=1,p={}) => person({x,y,h:180*s,hair:'#6b4630',hairStyle:'boy',top:'#b6f22e',bottom:'#1f2330',logo:'GAP',shoe:'#ffd21f',kid:true,iris:'#5a3a22',...p});
+const MUSTAFA=(x,y,s=1,p={}) => person({x,y,h:360*s,hair:'#1d1614',hairStyle:'man',top:'#1f2128',bottom:'#8d8f86',stripes:'tank',shoe:'#2a2a2a',beard:true,iris:'#3a2618',shirtText:'BEING A BREATHER TODAY',...p});
+
+/* ============ Sahne parçaları ============ */
+const sky = (f='url(#sky)') => `<rect width="1000" height="620" fill="${f}"/>`;
+const sun = (x=860,y=90,r=50) => `<circle cx="${x}" cy="${y}" r="${r*1.8}" fill="url(#glow)"/><circle cx="${x}" cy="${y}" r="${r}" fill="#ffd84d"/><g stroke="#ffd84d" stroke-width="6" stroke-linecap="round">${[...Array(10)].map((_,i)=>{const a=i*Math.PI/5;return `<line x1="${x+Math.cos(a)*(r+12)}" y1="${y+Math.sin(a)*(r+12)}" x2="${x+Math.cos(a)*(r+28)}" y2="${y+Math.sin(a)*(r+28)}"/>`}).join('')}</g>
+ <circle cx="${x-15}" cy="${y-5}" r="5" fill="#5a3a22"/><circle cx="${x+15}" cy="${y-5}" r="5" fill="#5a3a22"/><path d="M${x-14},${y+12} Q${x},${y+24} ${x+14},${y+12}" stroke="#5a3a22" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+const cloud = (x,y,s=1) => `<g transform="translate(${x},${y}) scale(${s})" fill="#fff" opacity=".95"><ellipse cx="0" cy="0" rx="55" ry="28"/><ellipse cx="40" cy="-15" rx="40" ry="30"/><ellipse cx="-38" cy="-8" rx="32" ry="24"/><ellipse cx="75" cy="5" rx="35" ry="22"/></g>`;
+const hills = (y=430,c1='#a8dc84',c2='#7cc263') => `<path d="M0,${y} Q150,${y-110} 320,${y-20} T650,${y-30} T1000,${y-60} V620 H0Z" fill="${c1}"/><path d="M0,${y+50} Q250,${y-40} 500,${y+40} T1000,${y+20} V620 H0Z" fill="${c2}"/>`;
+const ground = (y=500,c='url(#grass)') => `<rect y="${y}" width="1000" height="${620-y}" fill="${c}"/>`;
+const flower = (x,y,c='#ff6b8b',s=1) => `<g transform="translate(${x},${y}) scale(${s})"><line x1="0" y1="0" x2="0" y2="22" stroke="#3f8f3a" stroke-width="3"/>${[0,72,144,216,288].map(a=>`<ellipse cx="0" cy="-8" rx="6" ry="9" fill="${c}" transform="rotate(${a})"/>`).join('')}<circle r="5" fill="#ffd84d"/></g>`;
+const flowers = (n,y0,y1,seed=1) => { let s=seed,out=''; const rnd=()=>{s=(s*9301+49297)%233280;return s/233280}; const cs=['#ff6b8b','#ffd166','#c77dff','#fff','#ff9f43']; for(let i=0;i<n;i++) out+=flower(rnd()*1000,y0+rnd()*(y1-y0),cs[i%5],.7+rnd()*.5); return out; };
+const tree = (x,y,s=1) => `<g transform="translate(${x},${y}) scale(${s})"><rect x="-10" y="-20" width="20" height="70" rx="6" fill="#8b5a3c"/><circle cx="0" cy="-60" r="50" fill="#4fae5a"/><circle cx="-35" cy="-35" r="35" fill="#5cbf63"/><circle cx="35" cy="-35" r="35" fill="#5cbf63"/><circle cx="-15" cy="-80" r="12" fill="#7fd67f" opacity=".7"/></g>`;
+const poplar = (x,y,s=1) => `<g transform="translate(${x},${y}) scale(${s})"><rect x="-5" y="-10" width="10" height="40" fill="#8b5a3c"/><ellipse cx="0" cy="-70" rx="22" ry="75" fill="#3f9a4a"/></g>`;
+const bubble = (x,y,txt,w=240,tail='left') => { const tx = tail==='left'? x+30 : x+w-30; return `<g filter="url(#soft)"><rect x="${x}" y="${y}" width="${w}" height="64" rx="30" fill="#fff" stroke="#2b2d42" stroke-width="3"/><path d="M${tx-12},${y+62} L${tx+(tail==='left'?-18:18)},${y+92} L${tx+12},${y+62}" fill="#fff" stroke="#2b2d42" stroke-width="3"/><rect x="${tx-14}" y="${y+56}" width="28" height="8" fill="#fff"/><text x="${x+w/2}" y="${y+42}" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="26" fill="#2b2d42">${txt}</text></g>`; };
+const car = (x,y,s=1,people='') => `<g transform="translate(${x},${y}) scale(${s})">
+  <path d="M-170,0 L-170,-60 Q-160,-80 -120,-82 L-80,-140 Q-70,-150 -50,-150 L90,-150 Q110,-150 125,-135 L165,-85 Q200,-80 205,-55 L205,0Z" fill="#ff5d5d" stroke="#c43c3c" stroke-width="4"/>
+  <path d="M-60,-138 L-15,-138 L-15,-88 L-98,-88Z M0,-138 L85,-138 Q95,-138 105,-128 L140,-88 L0,-88Z" fill="#cdeeff" stroke="#c43c3c" stroke-width="3"/>
+  ${people}
+  <rect x="-170" y="-35" width="375" height="10" fill="#fff" opacity=".6"/>
+  <circle cx="190" cy="-50" r="10" fill="#ffe680"/>
+  <rect x="-60" y="-240" width="190" height="28" rx="8" fill="#ffb703"/><rect x="-40" y="-212" width="10" height="62" fill="#666"/><rect x="100" y="-212" width="10" height="62" fill="#666"/>
+  <g>${[-100,130].map(w=>`<circle cx="${w}" cy="0" r="38" fill="#2b2d42"/><circle cx="${w}" cy="0" r="17" fill="#ddd"/>`).join('')}</g></g>`;
+const headOnly = (fn, x, y, s) => `<g>${fn(x,y,s)}</g>`;
+const kangal = (x,y,s=1,flip=false,pup=false) => `<g transform="translate(${x},${y}) scale(${flip?-s:s},${s})">
+  <ellipse cx="0" cy="-70" rx="${pup?55:95}" ry="${pup?38:55}" fill="#e8d3a6"/>
+  ${[-60,-25,30,60].map(l=>`<rect x="${(pup?.6:1)*l-9}" y="${pup?-50:-40}" width="18" height="${pup?50:40}" rx="8" fill="#e0c898"/>`).join('')}
+  <path d="M${pup?-50:-88},-90 Q${pup?-95:-140},-130 ${pup?-85:-130},-70" stroke="#e0c898" stroke-width="16" fill="none" stroke-linecap="round"/>
+  <g transform="translate(${pup?55:90},${pup?-105:-125})">
+   <ellipse cx="0" cy="0" rx="${pup?38:48}" ry="${pup?34:44}" fill="#e8d3a6"/>
+   <ellipse cx="${pup?18:22}" cy="${pup?8:12}" rx="${pup?22:28}" ry="${pup?18:24}" fill="#3a2e2a"/>
+   <ellipse cx="${pup?-28:-36}" cy="-2" rx="14" ry="26" fill="#3a2e2a" transform="rotate(15)"/>
+   <circle cx="${pup?-2:-4}" cy="-12" r="${pup?7:8}" fill="#1b1b1b"/><circle cx="${pup?0:-2}" cy="-15" r="3" fill="#fff"/>
+   <ellipse cx="${pup?36:46}" cy="${pup?4:6}" rx="8" ry="6" fill="#111"/>
+   <path d="M${pup?20:26},${pup?20:26} Q${pup?28:34},${pup?30:36} ${pup?38:46},${pup?20:24}" stroke="#ff8fa3" stroke-width="5" fill="none"/>
+  </g></g>`;
+const fish = (x,y,c='#ff9f43',flip=false) => `<g transform="translate(${x},${y}) scale(${flip?-1:1},1)"><ellipse rx="16" ry="8" fill="${c}"/><path d="M-14,0 L-26,-8 L-26,8Z" fill="${c}"/><circle cx="8" cy="-2" r="2.5" fill="#222"/></g>`;
+const butterfly = (x,y,c='#c77dff',s=1) => `<g transform="translate(${x},${y}) scale(${s})"><ellipse cx="-12" cy="-8" rx="14" ry="11" fill="${c}"/><ellipse cx="12" cy="-8" rx="14" ry="11" fill="${c}"/><ellipse cx="-9" cy="8" rx="9" ry="8" fill="${c}" opacity=".8"/><ellipse cx="9" cy="8" rx="9" ry="8" fill="${c}" opacity=".8"/><rect x="-2" y="-14" width="4" height="28" rx="2" fill="#2b2d42"/></g>`;
+const stars = (n=40) => { let s=7,o=''; const rnd=()=>{s=(s*9301+49297)%233280;return s/233280}; for(let i=0;i<n;i++) o+=`<circle cx="${rnd()*1000}" cy="${rnd()*330}" r="${1+rnd()*2.5}" fill="#fff" opacity="${.5+rnd()*.5}"/>`; return o; };
+const bigStar = (x,y,r=14,c='#ffe066') => `<path d="${[...Array(10)].map((_,i)=>{const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;return (i?'L':'M')+(x+Math.cos(a)*rr)+','+(y+Math.sin(a)*rr)}).join('')}Z" fill="${c}"/>`;
+const moon = (x,y) => `<circle cx="${x}" cy="${y}" r="70" fill="url(#glow)"/><circle cx="${x}" cy="${y}" r="42" fill="#fff4c2"/><circle cx="${x+18}" cy="${y-10}" r="38" fill="#1c2656"/>`;
+const label = (x,y,t,c='#ff7a59') => `<g filter="url(#soft)"><rect x="${x-t.length*8-20}" y="${y-30}" width="${t.length*16+40}" height="46" rx="23" fill="${c}"/><text x="${x}" y="${y+2}" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="26" fill="#fff">${t}</text></g>`;
+
+/* Sivas yapıları */
+const minaret = (x,y,h,c='#c9894f') => `<g><rect x="${x-18}" y="${y-h}" width="36" height="${h}" fill="${c}"/>${[...Array(Math.floor(h/26))].map((_,i)=>`<rect x="${x-18}" y="${y-h+i*26+10}" width="36" height="5" fill="#8a4f2a" opacity=".5"/>`).join('')}<rect x="${x-26}" y="${y-h*.72}" width="52" height="12" rx="4" fill="#a8683a"/><path d="M${x-18},${y-h} L${x},${y-h-55} L${x+18},${y-h}Z" fill="#5b7fa8"/><rect x="${x-3}" y="${y-h-75}" width="6" height="22" fill="#e9c46a"/></g>`;
+const ciftemin = (x,y) => `<g>${minaret(x-150,y,310)}${minaret(x+150,y,310)}
+  <rect x="${x-190}" y="${y-170}" width="380" height="170" fill="#e2b07a"/>
+  <path d="M${x-80},${y} L${x-80},${y-120} Q${x},${y-190} ${x+80},${y-120} L${x+80},${y}Z" fill="#c9894f"/>
+  <path d="M${x-50},${y} L${x-50},${y-95} Q${x},${y-145} ${x+50},${y-95} L${x+50},${y}Z" fill="#6b3f22"/>
+  ${[...Array(6)].map((_,i)=>`<circle cx="${x-65+i*26}" cy="${y-140+Math.abs(i-2.5)*9}" r="5" fill="#fff6d8"/>`).join('')}</g>`;
+const gokmedrese = (x,y) => `<g>${minaret(x-110,y,260,'#3f7fb8')}${minaret(x+110,y,260,'#3f7fb8')}
+  <rect x="${x-170}" y="${y-160}" width="340" height="160" fill="#e9d2a8"/>
+  <path d="M${x-75},${y} L${x-75},${y-115} Q${x},${y-180} ${x+75},${y-115} L${x+75},${y}Z" fill="#2f6fae"/>
+  ${[...Array(5)].map((_,i)=>[...Array(4)].map((_,j)=>`<rect x="${x-62+i*26}" y="${y-110+j*26}" width="18" height="18" fill="${(i+j)%2?'#7fc8f8':'#ffffff'}" transform="rotate(45 ${x-53+i*26} ${y-101+j*26})"/>`).join('')).join('')}
+  <path d="M${x-40},${y} L${x-40},${y-40} Q${x},${y-75} ${x+40},${y-40} L${x+40},${y}Z" fill="#1b3c5c"/></g>`;
+const kongre = (x,y) => `<g><rect x="${x-240}" y="${y-200}" width="480" height="200" fill="#d9b48a"/>
+  <rect x="${x-240}" y="${y-215}" width="480" height="20" fill="#b48a5e"/>
+  ${[...Array(2)].map((_,r)=>[...Array(8)].map((_,i)=>`<rect x="${x-215+i*56}" y="${y-180+r*85}" width="34" height="55" rx="15" fill="#6aa3c9" stroke="#fff" stroke-width="4"/>`).join('')).join('')}
+  <rect x="${x-30}" y="${y-70}" width="60" height="70" rx="28" fill="#7a4b2a"/>
+  <line x1="${x}" y1="${y-215}" x2="${x}" y2="${y-330}" stroke="#888" stroke-width="5"/>
+  <path d="M${x},${y-330} Q${x+50},${y-345} ${x+100},${y-325} L${x+100},${y-265} Q${x+50},${y-285} ${x},${y-270}Z" fill="#e30a17"/>
+  <circle cx="${x+38}" cy="${y-300}" r="16" fill="#fff"/><circle cx="${x+43}" cy="${y-300}" r="13" fill="#e30a17"/>${bigStar(x+62,y-300,8,'#fff')}</g>`;
+const kale = (x,y) => `<g><path d="M${x-200},${y} L${x-200},${y-120} ${[...Array(9)].map((_,i)=>`L${x-200+i*50},${y-120} L${x-200+i*50},${y-140} L${x-175+i*50},${y-140} L${x-175+i*50},${y-120}`).join(' ')} L${x+200},${y-120} L${x+200},${y}Z" fill="#b8a48a"/>
+  <rect x="${x-60}" y="${y-200}" width="120" height="200" fill="#a8937a"/>${[...Array(4)].map((_,i)=>`<rect x="${x-60+i*34}" y="${y-222}" width="20" height="24" fill="#a8937a"/>`).join('')}
+  <path d="M${x-25},${y} L${x-25},${y-50} Q${x},${y-80} ${x+25},${y-50} L${x+25},${y}Z" fill="#5c4a38"/></g>`;
+const divrigi = (x,y) => `<g><rect x="${x-260}" y="${y-330}" width="520" height="330" fill="#c9a47c"/>
+  <path d="M${x-150},${y} L${x-150},${y-230} Q${x},${y-340} ${x+150},${y-230} L${x+150},${y}Z" fill="#b48a5e"/>
+  ${[...Array(18)].map((_,i)=>{const a=Math.PI+i*Math.PI/17;return `<circle cx="${x+Math.cos(a)*130}" cy="${y-200+Math.sin(a)*100}" r="11" fill="#e8cfa6" stroke="#8a6440" stroke-width="2"/>`}).join('')}
+  ${[...Array(6)].map((_,i)=>`<path d="M${x-120+i*48},${y-140} q12,-30 24,0 q12,30 24,0" stroke="#8a6440" stroke-width="4" fill="none"/>`).join('')}
+  ${[...Array(5)].map((_,i)=>flower(x-100+i*50,y-60,'#e8cfa6',1.1)).join('')}
+  <path d="M${x-60},${y} L${x-60},${y-90} Q${x},${y-140} ${x+60},${y-90} L${x+60},${y}Z" fill="#4a3220"/></g>`;
+const house = (x,y) => `<g><rect x="${x}" y="${y-260}" width="400" height="260" fill="#ffefd5" stroke="#d9a066" stroke-width="5"/><path d="M${x-30},${y-260} L${x+200},${y-380} L${x+430},${y-260}Z" fill="#e76f51"/><rect x="${x+160}" y="${y-140}" width="80" height="140" rx="8" fill="#9c6644"/><circle cx="${x+225}" cy="${y-70}" r="6" fill="#ffd166"/>${[x+40,x+290].map(wx=>`<rect x="${wx}" y="${y-210}" width="70" height="70" fill="#bde0fe" stroke="#fff" stroke-width="6"/>`).join('')}</g>`;
+const suitcase = (x,y,c) => `<g><rect x="${x}" y="${y-70}" width="90" height="70" rx="10" fill="${c}"/><rect x="${x+30}" y="${y-85}" width="30" height="18" rx="6" fill="none" stroke="#2b2d42" stroke-width="5"/><rect x="${x}" y="${y-40}" width="90" height="6" fill="#fff" opacity=".5"/></g>`;
+const rainbow = (x,y,r) => ['#ff595e','#ff924c','#ffca3a','#8ac926','#1982c4','#6a4c93'].map((c,i)=>`<path d="M${x-r+i*16},${y} A${r-i*16},${r-i*16} 0 0 1 ${x+r-i*16},${y}" stroke="${c}" stroke-width="16" fill="none"/>`).join('');
+const oleander = (x,y,w,h) => { let o=`<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${h}" fill="#3d8b45"/>`; let s=3; const rnd=()=>{s=(s*9301+49297)%233280;return s/233280}; for(let i=0;i<120;i++){const a=rnd()*Math.PI*2,d=Math.sqrt(rnd()); o+=`<path d="M${x+Math.cos(a)*w*d},${y+Math.sin(a)*h*d} l${8-rnd()*16},${-14-rnd()*10}" stroke="#5aa85a" stroke-width="5" stroke-linecap="round"/>`;} for(let i=0;i<70;i++){const a=rnd()*Math.PI*2,d=Math.sqrt(rnd())*.95; o+=`<circle cx="${x+Math.cos(a)*w*d}" cy="${y+Math.sin(a)*h*d}" r="${6+rnd()*6}" fill="#fffdf6"/>`;} return o; };
+
+/* ============ Sayfalar ============ */
+const P = [];
+const add = (svg, text) => P.push({svg, text});
+
+// 1 KAPAK
+P.push({cover:true, svg: S(1000,820, `
+  <rect width="1000" height="820" fill="url(#sky)"/>
+  <rect y="150" width="1000" height="380" fill="#efe3cf"/>
+  <rect y="210" width="1000" height="10" fill="#d8c8ae"/><rect y="300" width="1000" height="8" fill="#d8c8ae"/>
+  <rect x="160" y="140" width="55" height="420" fill="#8c6a4d"/><rect x="640" y="140" width="55" height="420" fill="#8c6a4d"/>
+  ${oleander(280,430,300,190)}${oleander(720,420,290,200)}
+  <rect y="560" width="1000" height="260" fill="url(#grass)"/>
+  ${flowers(18,600,800,4)}
+  ${GAMZE(250,770,1.25)}
+  ${OYKU(420,770,1.25,{pose:['down','hand'],mood:'open'})}
+  ${TUNA(560,770,1.25,{pose:['hand','down']})}
+  ${MUSTAFA(720,770,1.25,{pose:['out','down']})}
+  <g filter="url(#soft)"><rect x="70" y="22" width="860" height="160" rx="40" fill="#fff" opacity=".93"/></g>
+  <text x="500" y="98" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="66" fill="#ff7a59" stroke="#fff" stroke-width="2">Öykü ile Tuna Sivas'ta</text>
+  <text x="500" y="152" text-anchor="middle" font-family="Baloo 2" font-weight="700" font-size="34" fill="#3a6ea5">Kocaman Bir Aile Macerası</text>
+  ${bigStar(110,60,20)}${bigStar(890,60,20)}${bigStar(130,150,12,'#ff8fab')}${bigStar(870,150,12,'#8ecae6')}
+`)});
+
+// 2 iç kapak
+add(S(1000,620,`${sky('#fff4e0')}${[...Array(14)].map((_,i)=>bigStar(60+i*68,40+(i%2)*30,12,['#ffd166','#ff8fab','#8ecae6','#b5e48c'][i%4])).join('')}
+  <circle cx="500" cy="330" r="200" fill="#ffe8b6"/>
+  ${GAMZE(320,560,.85,{pose:['down','wave'],mood:'open'})}${OYKU(440,560,.85,{pose:'wave',mood:'joy'})}${TUNA(545,560,.85,{pose:'up',mood:'open'})}${MUSTAFA(670,560,.85,{pose:['wave','down'],mood:'open'})}
+  <text x="500" y="595" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="28" fill="#ff7a59">Bu kitap __________________ 'ın kitabıdır.</text>`),
+  `Bu kitapta <b>sevgi</b>, <b>merak</b> ve <b>kocaman kahkahalar</b> var.<br>Hadi, sayfayı çevir!`);
+
+// 3 aileyi tanıyalım
+add(S(1000,620,`${sky()}${cloud(150,90)}${cloud(700,70,.8)}${ground(470)}${flowers(10,500,600,2)}
+  ${GAMZE(170,560,1)}${label(170,170,'Anne Gamze','#1e8fe0')}
+  ${OYKU(400,560,1,{mood:'open'})}${label(400,250,'Öykü','#ff6f91')}
+  ${TUNA(600,560,1,{pose:'wave'})}${label(600,330,'Tuna','#7cb518')}
+  ${MUSTAFA(830,560,1)}${label(830,150,'Baba Mustafa','#2b2d42')}`),
+  `İşte bizim ailemiz! <b>Anne Gamze</b>, abla <b>Öykü</b>,<br>minik <b>Tuna</b> ve <b>Baba Mustafa</b>.`);
+
+// 4 haber
+add(S(1000,620,`<rect width="1000" height="620" fill="url(#room)"/><rect x="0" y="470" width="1000" height="150" fill="#d9a066"/>
+  <rect x="80" y="80" width="200" height="150" fill="#bde0fe" stroke="#fff" stroke-width="10"/>${sun(180,155,30)}
+  <rect x="720" y="90" width="170" height="220" rx="10" fill="#fff" stroke="#e76f51" stroke-width="6"/><text x="805" y="140" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="30" fill="#e76f51">SİVAS</text>
+  <path d="M760,180 L800,230 L850,170" stroke="#3a6ea5" stroke-width="6" fill="none"/>${bigStar(805,270,20,'#ffd166')}
+  ${MUSTAFA(560,560,1,{pose:['down','up'],mood:'open'})}${GAMZE(380,560,.95,{mood:'joy'})}
+  ${OYKU(220,560,.9,{pose:'up',mood:'joy'})}${TUNA(680,560,.9,{pose:'up',mood:'joy'})}`),
+  `Bir sabah babam dedi ki: <b>"Yarın Sivas'a gidiyoruz!"</b><br>Öykü ile Tuna sevinçle zıpladı. <b>Yaşasın!</b>`);
+
+// 5 valiz
+add(S(1000,620,`<rect width="1000" height="620" fill="url(#room)"/><rect x="0" y="470" width="1000" height="150" fill="#d9a066"/>
+  ${suitcase(120,520,'#ff6f91')}${suitcase(820,520,'#7cb518')}${suitcase(620,540,'#1e8fe0')}
+  <g transform="translate(470,500)"><circle r="26" fill="#c08552"/><circle cx="-20" cy="-20" r="11" fill="#c08552"/><circle cx="20" cy="-20" r="11" fill="#c08552"/><circle cx="-8" cy="-4" r="4"/><circle cx="8" cy="-4" r="4"/></g>
+  ${OYKU(270,560,1,{pose:['down','out'],mood:'open'})}${TUNA(450,560,1,{pose:'out',mood:'wow'})}${GAMZE(730,560,.95,{pose:['out','down']})}
+  ${bubble(360,110,'Ayıcığım da gelsin!',290)}`),
+  `Valizleri hazırladık. Öykü <b>pembe</b> valizi, Tuna <b>yeşil</b> valizi seçti.<br>Tuna, oyuncak ayıcığını da unutmadı!`);
+
+// 6 yola çıkış
+add(S(1000,620,`${sky()}${sun()}${cloud(200,90)}${cloud(560,60,.7)}${hills(420)}<rect y="480" width="1000" height="140" fill="#666"/>${[...Array(8)].map((_,i)=>`<rect x="${i*140}" y="545" width="80" height="10" fill="#fff"/>`).join('')}
+  ${car(470,540,1.1)}
+  <clipPath id="win"><path transform="translate(470,540) scale(1.1)" d="M-60,-138 L-15,-138 L-15,-88 L-98,-88Z M0,-138 L85,-138 Q95,-138 105,-128 L140,-88 L0,-88Z"/></clipPath>
+  <g clip-path="url(#win)"><g>${person({x:395,y:540,h:150,hair:'#1d1614',hairStyle:'man',top:'#1f2128',bottom:'#555',shoe:'#222',beard:true})}${person({x:455,y:535,h:140,hair:'#2a1b18',hairStyle:'pony',top:'#1e8fe0',dress:true,shoe:'#e8343b'})}${person({x:560,y:505,h:110,hair:'#5a3324',hairStyle:'long',top:'#ffc9d8',bottom:'#7fa6d6',kid:true,shoe:'#ddd',mood:'open'})}${person({x:630,y:490,h:95,hair:'#6b4630',hairStyle:'boy',top:'#b6f22e',bottom:'#222',kid:true,shoe:'#ffd21f',mood:'joy'})}</g></g>
+  `),
+  `Arabamıza bindik, kemerlerimizi taktık. <b>Klik, klik!</b><br>Haydi, yola çıkıyoruz!`);
+
+// 7 yol: geldik mi
+add(S(1000,620,`${sky()}${cloud(120,80,.9)}${cloud(780,110)}${hills(400,'#e9c46a','#d4a373')}${[...Array(12)].map((_,i)=>`<g transform="translate(${i*90+20},${460+ (i%3)*10})">${[0,1,2].map(k=>`<path d="M${k*8},0 q4,-30 0,-55" stroke="#c99a3b" stroke-width="4" fill="none"/>`).join('')}</g>`).join('')}
+  ${poplar(120,470)}${poplar(170,480,.8)}${poplar(870,470)}<rect y="500" width="1000" height="120" fill="#666"/>
+  ${car(480,590,.9)}
+  ${bubble(520,150,'Geldik mi? 🙂',230,'left')}${bubble(140,200,'Az kaldı!',200,'right')}`),
+  `Yol uzundu. Sarı tarlaları, uzun kavak ağaçlarını saydık.<br>Tuna sordu: <b>"Geldik mi?"</b> Babam güldü: <b>"Az kaldı!"</b>`);
+
+// 8 Sivas'a varış
+add(S(1000,620,`${sky()}${sun(130,90,40)}${cloud(650,80)}${hills(400)}${ground(470)}
+  <rect x="610" y="230" width="18" height="260" fill="#777"/><rect x="830" y="230" width="18" height="260" fill="#777"/>
+  <g filter="url(#soft)"><rect x="560" y="150" width="340" height="130" rx="16" fill="#1e7a4c" stroke="#fff" stroke-width="6"/></g>
+  <text x="730" y="210" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="46" fill="#fff">SİVAS</text>
+  <text x="730" y="255" text-anchor="middle" font-family="Baloo 2" font-weight="700" font-size="28" fill="#fff">Hoş Geldiniz</text>
+  ${GAMZE(130,580,.9,{pose:['down','wave'],mood:'open'})}${OYKU(260,580,.9,{pose:'up',mood:'joy'})}${TUNA(370,580,.9,{pose:'up',mood:'joy'})}${MUSTAFA(490,580,.9,{pose:['wave','down'],mood:'open'})}`),
+  `İşte tabela! <b>"Sivas'a Hoş Geldiniz!"</b><br>Hep birlikte el salladık: <b>"Merhaba Sivas!"</b>`);
+
+// 9 Çifte Minareli
+add(S(1000,620,`${sky()}${cloud(160,90)}${cloud(820,70,.8)}${ground(520,'#e6d3b3')}${ciftemin(500,520)}
+  ${OYKU(150,600,.85,{pose:['down','up'],mood:'open'})}${TUNA(260,600,.85,{pose:['up','down'],mood:'wow'})}
+  ${label(350,82,'1',"#ff6f91")}${label(650,82,'2','#7cb518')}
+  ${MUSTAFA(870,600,.85,{pose:['down','up']})}`),
+  `Bu, <b>Çifte Minareli Medrese</b>. Upuzun iki kulesi var.<br>Haydi sayalım: <b>Bir... İki!</b> Tuna parmağıyla gösterdi.`);
+
+// 10 Gök Medrese
+add(S(1000,620,`${sky()}${sun(870,80,35)}${ground(520,'#e6d3b3')}${gokmedrese(500,520)}
+  ${GAMZE(130,610,.85,{pose:['down','out']})}${OYKU(820,610,.85,{mood:'wow'})}
+  ${bubble(640,120,'Ne güzel mavi!',230)}`),
+  `Burası <b>Gök Medrese</b>. Duvarlarında <b>mavi</b> ve <b>beyaz</b> taşlar var.<br>Öykü dedi ki: <b>"Gökyüzü gibi parlıyor!"</b>`);
+
+// 11 Kongre binası
+add(S(1000,620,`${sky()}${cloud(130,70)}${cloud(860,110,.7)}${ground(520,'#c8c8c8')}${kongre(500,520)}
+  ${MUSTAFA(150,610,.85,{pose:['down','out'],mood:'open'})}${TUNA(260,610,.85,{pose:['down','wave'],mood:'open'})}${OYKU(860,610,.85,{pose:['wave','down'],mood:'open'})}`),
+  `Sonra büyük, eski bir binaya geldik. Tepesinde <b>al bayrağımız</b> dalgalanıyordu.<br>Babam anlattı: <b>"Burası çok önemli bir yer."</b>`);
+
+// 12 Kale
+add(S(1000,620,`${sky('url(#sunset)')}${sun(200,120,45)}${[...Array(14)].map((_,i)=>`<rect x="${i*72}" y="${430-(i*37%90)}" width="60" height="${200}" fill="#d9b48a" opacity=".6"/>`).join('')}${hills(470,'#9cc97a','#7cb15d')}
+  ${kale(720,470)}${GAMZE(330,600,.8,{pose:['down','out']})}${OYKU(430,600,.8,{pose:['up','down'],mood:'open'})}${TUNA(510,600,.8,{pose:'up',mood:'joy'})}${MUSTAFA(600,600,.8,{pose:['out','down']})}`),
+  `<b>Kale Parkı</b>'na tırmandık. Yukarıdan bütün şehir minicik göründü.<br>Evler <b>küçük</b>, biz <b>büyüktük</b>!`);
+
+// 13 Sivas köftesi
+add(S(1000,620,`<rect width="1000" height="620" fill="#fff1e6"/>${[...Array(10)].map((_,i)=>`<rect x="${i*100}" y="0" width="50" height="620" fill="#ffe4cc"/>`).join('')}
+  ${MUSTAFA(160,430,1,{mood:'joy'})}${GAMZE(330,430,1,{pose:['down','out']})}${OYKU(670,430,1,{mood:'open'})}${TUNA(840,430,1,{pose:'up',mood:'joy'})}
+  <rect x="60" y="400" width="880" height="40" rx="10" fill="#e76f51"/><rect x="60" y="440" width="880" height="180" fill="#f4a261"/>
+  <ellipse cx="500" cy="395" rx="170" ry="38" fill="#fff"/><ellipse cx="500" cy="390" rx="140" ry="28" fill="#f8f1e5"/>
+  ${[...Array(7)].map((_,i)=>`<rect x="${400+i*30}" y="372" width="24" height="16" rx="7" fill="#8b4a2b"/>`).join('')}
+  <circle cx="560" cy="372" r="12" fill="#e63946"/><circle cx="430" cy="375" r="10" fill="#2a9d8f"/>
+  ${[200,800].map(x=>`<ellipse cx="${x}" cy="400" rx="70" ry="16" fill="#fff"/>`).join('')}
+  <text x="500" y="80" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="40" fill="#e76f51">Afiyet olsun! 😋</text>`),
+  `Karnımız acıktı. Ünlü <b>Sivas köftesi</b> geldi! Mis gibi kokuyordu.<br>Tuna dedi ki: <b>"Nam nam nam! Çok lezzetli!"</b>`);
+
+// 14 Kangal
+add(S(1000,620,`${sky()}${cloud(180,80)}${sun(860,90,40)}${hills(420)}${ground(480)}
+  <g stroke="#a0784f" stroke-width="10">${[...Array(10)].map((_,i)=>`<line x1="${i*110}" y1="430" x2="${i*110}" y2="520"/>`).join('')}<line x1="0" y1="450" x2="1000" y2="450"/><line x1="0" y1="490" x2="1000" y2="490"/></g>
+  ${kangal(560,590,1.4)}${TUNA(250,600,1,{pose:['down','out'],mood:'joy'})}${MUSTAFA(110,600,.95)}
+  ${bubble(620,130,'Hav hav!',180)}`),
+  `Sonra kocaman bir köpek gördük: <b>Kangal</b>!<br>Çok büyüktü ama çok da <b>uysal</b>dı. Tuna onu yavaşça sevdi.`);
+
+// 15 yavrular
+add(S(1000,620,`${sky()}${cloud(700,90)}${ground(420)}${flowers(14,450,600,6)}
+  ${kangal(260,560,.9,false,true)}${kangal(530,590,.9,true,true)}${kangal(760,550,.9,false,true)}
+  ${OYKU(410,590,.85,{pose:'out',mood:'joy'})}${GAMZE(900,590,.85,{pose:['out','down'],mood:'open'})}
+  ${[...Array(5)].map((_,i)=>`<text x="${150+i*170}" y="${120+(i%2)*40}" font-size="40">💛</text>`).join('')}`),
+  `Kangal'ın <b>üç minik yavrusu</b> vardı. Bir, iki, üç!<br>Öykü güldü: <b>"Kuyruklarını sallıyorlar, beni sevdiler!"</b>`);
+
+// 16 Balıklı Kaplıca
+add(S(1000,620,`<rect width="1000" height="620" fill="#e0f4ff"/><rect y="0" width="1000" height="200" fill="#bfe6ff"/>
+  <rect x="60" y="300" width="880" height="300" rx="30" fill="url(#lake)"/>
+  ${[...Array(16)].map((_,i)=>fish(110+(i*57)%820, 360+(i*41)%210, ['#ff9f43','#ffd166','#adb5bd'][i%3], i%2)).join('')}
+  ${OYKU(380,330,.95,{pose:'out',mood:'joy'})}${TUNA(600,330,.95,{pose:'up',mood:'joy'})}
+  <rect x="60" y="300" width="880" height="12" fill="#fff" opacity=".5"/>
+  <text x="250" y="110" font-family="Baloo 2" font-weight="800" font-size="38" fill="#0e8fa8">Gıdı gıdı gıdı! 🐟</text>`),
+  `<b>Balıklı Kaplıca</b>'da ayaklarımızı sıcak suya soktuk.<br>Minik balıklar ayaklarımızı <b>gıdıkladı</b>. Hi hi hi!`);
+
+// 17 Gökpınar
+add(S(1000,620,`${sky()}${sun(150,80,40)}${cloud(700,70)}<path d="M0,260 Q250,180 500,240 T1000,220 V620 H0Z" fill="#7cc263"/>
+  <ellipse cx="520" cy="430" rx="420" ry="140" fill="url(#lake)"/><ellipse cx="420" cy="400" rx="120" ry="20" fill="#fff" opacity=".35"/>
+  ${[...Array(6)].map((_,i)=>fish(330+i*70,430+(i%2)*40,'#ffd166',i%2)).join('')}
+  ${poplar(80,330)}${poplar(940,330)}${tree(860,560,.8)}
+  ${GAMZE(120,610,.75,{pose:['down','out'],mood:'wow'})}${OYKU(220,610,.75,{mood:'wow'})}`),
+  `<b>Gökpınar Gölü</b>'ne geldik. Suyu bambaşka bir renkti: <b>turkuaz</b>!<br>Su o kadar berraktı ki dipteki balıkları gördük.`);
+
+// 18 piknik
+add(S(1000,620,`${sky()}${cloud(200,80)}${cloud(780,60,.8)}${hills(380)}${ground(440)}${tree(880,470,1.1)}
+  <path d="M150,560 L850,560 L780,470 L220,470Z" fill="#ff6b6b"/>${[...Array(7)].map((_,i)=>`<path d="M${230+i*80},470 L${170+i*95},560" stroke="#fff" stroke-width="14" opacity=".7"/>`).join('')}
+  <circle cx="420" cy="500" r="22" fill="#e63946"/><circle cx="470" cy="505" r="20" fill="#8ac926"/><rect x="520" y="480" width="70" height="40" rx="8" fill="#f4a261"/><path d="M620,515 L660,480 L700,515Z" fill="#ffca3a"/>
+  ${MUSTAFA(160,590,.85,{pose:['out','down'],mood:'open'})}${GAMZE(300,590,.8,{mood:'joy'})}${OYKU(720,590,.8,{pose:['out','down'],mood:'open'})}${TUNA(830,590,.8,{pose:'up',mood:'joy'})}`),
+  `Gölün yanında <b>piknik</b> yaptık. Elma, salatalık, peynir ve ekmek...<br>Hep birlikte yemek ne <b>güzeldi</b>!`);
+
+// 19 çiçek taç
+add(S(1000,620,`${sky()}${sun(860,80,35)}${ground(380)}${flowers(40,400,610,9)}
+  ${butterfly(200,150,'#c77dff')}${butterfly(760,220,'#ff9f43',.9)}${butterfly(420,120,'#4cc9f0',.8)}
+  ${GAMZE(360,600,1,{pose:['up','down'],mood:'joy'})}${OYKU(600,600,1.05,{mood:'joy',crown:true})}
+  ${bubble(660,140,'Taçlı kızım! 👑',240)}`),
+  `Annem çiçeklerden bir <b>taç</b> ördü ve Öykü'nün başına koydu.<br><b>"Benim taçlı kızım!"</b> dedi. Öykü bir prenses gibi gülümsedi.`);
+
+// 20 Divriği
+add(S(1000,620,`${sky()}${cloud(150,60,.8)}${ground(540,'#e6d3b3')}${divrigi(500,540)}
+  ${TUNA(110,610,.8,{pose:['up','down'],mood:'wow'})}${MUSTAFA(890,610,.8,{pose:['down','out']})}`),
+  `<b>Divriği</b>'de taştan çok güzel bir kapı gördük. Taşların üstünde <b>çiçekler</b> ve <b>desenler</b> vardı.<br>Babam dedi ki: <b>"Bu kapı çok çok eski ve dünyaca ünlü!"</b>`);
+
+// 21 yağmur ve gökkuşağı
+add(S(1000,620,`<rect width="1000" height="620" fill="#cfe8ff"/>${rainbow(500,470,360)}${hills(420)}${ground(480)}
+  ${cloud(160,120,1.2)}${cloud(830,110,1.1)}${[...Array(12)].map((_,i)=>`<line x1="${100+i*70}" y1="${160+(i%3)*20}" x2="${92+i*70}" y2="${185+(i%3)*20}" stroke="#4cc9f0" stroke-width="4" stroke-linecap="round"/>`).join('')}
+  <ellipse cx="300" cy="575" rx="80" ry="15" fill="#7ec8e3"/>
+  ${OYKU(380,600,.85,{pose:'up',mood:'joy'})}${TUNA(500,600,.85,{pose:'up',mood:'joy'})}${GAMZE(640,600,.85,{pose:['down','up'],mood:'open'})}`),
+  `Biraz yağmur yağdı. <b>Şıp, şıp, şıp!</b> Sonra güneş çıktı ve...<br>Kocaman bir <b>gökkuşağı</b>! Kırmızı, turuncu, sarı, yeşil, mavi, mor!`);
+
+// 22 gece yıldızlar
+add(S(1000,620,`${sky('url(#night)')}${stars(60)}${moon(820,110)}${bigStar(300,80,16)}${bigStar(520,140,12)}${hills(430,'#2f4f4f','#264040')}
+  ${MUSTAFA(380,600,.9,{pose:['down','up']})}${OYKU(520,600,.85,{mood:'wow'})}${TUNA(620,600,.85,{pose:['up','down'],mood:'wow'})}${GAMZE(250,600,.85)}`),
+  `Akşam oldu. Gökyüzünde yüzlerce <b>yıldız</b> parladı.<br>Babam en parlak yıldızı gösterdi: <b>"Bakın, bize göz kırpıyor!"</b>`);
+
+// 23 masal
+add(S(1000,620,`<rect width="1000" height="620" fill="#2b2d5c"/><rect x="700" y="60" width="200" height="170" fill="#141e46" stroke="#fff" stroke-width="8"/>${moon(800,145).replace('r="70"','r="40"')}
+  <circle cx="200" cy="200" r="150" fill="#ffd166" opacity=".18"/><rect x="170" y="200" width="16" height="180" fill="#888"/><path d="M130,200 L226,200 L200,150 L156,150Z" fill="#ffd166"/>
+  <rect x="250" y="400" width="600" height="160" rx="20" fill="#8ecae6"/><rect x="250" y="370" width="600" height="60" rx="20" fill="#fff"/>
+  ${OYKU(440,470,.75,{mood:'sleep'})}${TUNA(560,470,.75,{mood:'sleep'})}
+  <rect x="300" y="430" width="540" height="140" rx="20" fill="#ffafcc"/>${[...Array(6)].map((_,i)=>bigStar(340+i*90,490,12,'#fff')).join('')}
+  ${GAMZE(820,600,.9,{pose:['out','down']})}
+  <text x="440" y="250" font-family="Baloo 2" font-weight="800" font-size="40" fill="#fff">z z z</text>`),
+  `Otelde annem bize bir <b>masal</b> okudu.<br>Öykü ile Tuna'nın gözleri yavaş yavaş kapandı... <b>İyi geceler!</b>`);
+
+// 24 eve dönüş
+add(S(1000,620,`${sky('url(#sunset)')}${sun(820,200,55)}${hills(400,'#e9c46a','#d4a373')}<rect y="500" width="1000" height="120" fill="#666"/>
+  ${poplar(100,480)}${poplar(160,490,.8)}${car(480,590,.95)}
+  ${bubble(560,150,'Hoşça kal Sivas!',260)}
+  <text x="300" y="300" font-family="Baloo 2" font-weight="800" font-size="34" fill="#fff">z z z</text>`),
+  `Tatil bitti, eve dönme vakti geldi. Tuna yolda <b>mışıl mışıl</b> uyudu.<br>Öykü pencereden el salladı: <b>"Hoşça kal Sivas!"</b>`);
+
+// 25 son
+add(S(1000,620,`${house(300,560)}${ground(560)}${flowers(20,570,615,11)}<rect width="1000" height="620" fill="#ffe8b6" opacity=".0"/>
+  ${[...Array(9)].map((_,i)=>`<text x="${60+i*110}" y="${80+(i%2)*40}" font-size="38">${['❤️','⭐','💛','🌈','🐶','🐟','🌸','🕌','🍽️'][i]}</text>`).join('')}
+  ${GAMZE(140,600,.9,{pose:['down','out'],mood:'joy'})}${OYKU(240,600,.9,{pose:['out','out'],mood:'joy'})}${TUNA(790,600,.9,{pose:['out','out'],mood:'joy'})}${MUSTAFA(900,600,.9,{pose:['out','down'],mood:'joy'})}
+  <text x="500" y="170" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="70" fill="#ff7a59">SON</text>`),
+  `En güzel macera, <b>ailemizle</b> birlikte olandır.<br>Sence bir dahaki gezimiz nereye olsun? 💖`);
+
+/* ============ Oluştur ============ */
+const book = document.getElementById('book');
+P.forEach((p,i)=>{
+  const d = document.createElement('section');
+  d.className = 'page' + (p.cover ? ' cover' : '');
+  d.innerHTML = p.svg + (p.cover ? '' : `<div class="text"><div>${p.text}</div></div><div class="num">${i+1}</div>`);
+  book.appendChild(d);
+});
+let cur = 0, single = false;
+const pages = [...document.querySelectorAll('.page')];
+function show(){ pages.forEach((p,i)=>p.classList.toggle('on',i===cur)); if(!single) pages[cur].scrollIntoView({behavior:'smooth'}); }
+function go(d){ cur = Math.max(0,Math.min(pages.length-1,cur+d)); show(); }
+function toggle(){ single=!single; document.body.classList.toggle('single',single); document.getElementById('mode').textContent = single?'📚 Tüm Sayfalar':'📖 Tek Sayfa'; show(); }
+document.addEventListener('keydown',e=>{ if(e.key==='ArrowRight')go(1); if(e.key==='ArrowLeft')go(-1); });
+</script>
+</body>
+</html>
